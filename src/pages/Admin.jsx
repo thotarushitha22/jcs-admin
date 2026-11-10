@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { 
   LayoutDashboard, ShoppingBag, Package, Tags, 
   Warehouse, RefreshCw, Truck, Users, Bike, 
-  IndianRupee, Image as ImageIcon, MapPin, CheckCircle
+  IndianRupee, Image as ImageIcon, MapPin, CheckCircle, Menu, X
 } from "lucide-react";
 
 /* =========================================================
@@ -130,6 +130,17 @@ export default function Admin() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
+  // Responsive state
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const isMobile = windowWidth < 768;
+
+  useEffect(() => {
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
   const [activeTab, setActiveTab] = useState(localStorage.getItem("adminActiveTab") || "orders");
   
   const [users, setUsers] = useState([]);
@@ -155,6 +166,7 @@ export default function Admin() {
     setActiveTab(tab);
     setSelectedOrderDetails(null);
     setSelectedProductDetails(null);
+    if (isMobile) setIsMobileMenuOpen(false); // Close menu on mobile when navigating
   };
 
   /* ---------------- AUTH ---------------- */
@@ -372,8 +384,32 @@ export default function Admin() {
     <div style={{ display: "flex", height: "100vh", background: "#f8fafc", fontFamily: "'Inter', sans-serif", overflow: "hidden" }}>
       <style>{printStyles}</style>
 
-      {/* ============ SIDEBAR ============ */}
-      <div className="no-print" style={{ width: "280px", background: "#ffffff", borderRight: "1px solid #e2e8f0", display: "flex", flexDirection: "column", boxSizing: "border-box", height: "100%" }}>
+      {/* ============ RESPONSIVE SIDEBAR ============ */}
+      {isMobile && isMobileMenuOpen && (
+        <div 
+          onClick={() => setIsMobileMenuOpen(false)}
+          style={{ position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.5)", zIndex: 999, backdropFilter: "blur(2px)" }} 
+        />
+      )}
+
+      <div 
+        className="no-print" 
+        style={{ 
+          width: "280px", 
+          background: "#ffffff", 
+          borderRight: "1px solid #e2e8f0", 
+          display: "flex", 
+          flexDirection: "column", 
+          boxSizing: "border-box", 
+          height: "100%",
+          position: isMobile ? "fixed" : "relative",
+          left: isMobile ? (isMobileMenuOpen ? "0" : "-100%") : "0",
+          top: 0,
+          zIndex: 1000,
+          transition: "left 0.3s ease-in-out",
+          boxShadow: isMobile && isMobileMenuOpen ? "4px 0 24px rgba(0,0,0,0.1)" : "none"
+        }}
+      >
         
         <div style={{ padding: "24px", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
           <div style={{ background: "#064e3b", color: "#fff", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "16px", letterSpacing: "1px" }}>JG</div>
@@ -433,22 +469,29 @@ export default function Admin() {
       </div>
 
       {/* ============ MAIN CONTENT ============ */}
-      <div className="no-print" style={{ flex: 1, display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
+      <div className="no-print" style={{ flex: 1, display: "flex", flexDirection: "column", height: "100%", overflow: "hidden", width: "100%" }}>
         
-        {/* 🚨 UPDATED: Header is now Professional Blue */}
-        <div style={{ background: "#0f172a", padding: "16px 32px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e2e8f0", flexShrink: 0 }}>
-          <div style={{ fontSize: "15px", fontWeight: "600", color: "#ffffff" }}>Admin Control Panel</div>
+        {/* Header */}
+        <div style={{ background: "#0f172a", padding: isMobile ? "16px" : "16px 32px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e2e8f0", flexShrink: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            <span style={{ fontSize: "13px", color: "#cbd5e1" }}>Home / Dashboard</span>
-            <span style={{ fontSize: "13px", background: "#1e293b", padding: "6px 12px", borderRadius: "6px", fontWeight: "600", color: "#ffffff" }}>Role: Administrator</span>
+            {isMobile && (
+              <button onClick={() => setIsMobileMenuOpen(true)} style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center" }}>
+                <Menu size={24} />
+              </button>
+            )}
+            <div style={{ fontSize: "15px", fontWeight: "600", color: "#ffffff" }}>Admin Control Panel</div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            {!isMobile && <span style={{ fontSize: "13px", color: "#cbd5e1" }}>Home / Dashboard</span>}
+            <span style={{ fontSize: "13px", background: "#1e293b", padding: "6px 12px", borderRadius: "6px", fontWeight: "600", color: "#ffffff", whiteSpace: "nowrap" }}>Role: Administrator</span>
           </div>
         </div>
 
         {/* Scrollable Content Area */}
-        <div style={{ padding: "32px", boxSizing: "border-box", flex: 1, overflowY: "auto" }}>
+        <div style={{ padding: isMobile ? "16px" : "32px", boxSizing: "border-box", flex: 1, overflowY: "auto" }}>
           
           <div style={{ marginBottom: "24px" }}>
-            <h1 style={{ fontSize: "28px", fontWeight: "800", color: "#0f172a", margin: "0 0 8px 0", letterSpacing: "-0.5px" }}>
+            <h1 style={{ fontSize: isMobile ? "22px" : "28px", fontWeight: "800", color: "#0f172a", margin: "0 0 8px 0", letterSpacing: "-0.5px" }}>
               {activeTab === "orders" ? "Live Orders" : 
                activeTab === "delivery_partners" ? "Delivery Partners" :
                activeTab === "warehouse" ? "Warehouse & Dispatch" :
@@ -463,31 +506,27 @@ export default function Admin() {
             </p>
           </div>
 
-          {/* 🚨 UPDATED: Colored KPI Boxes */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginBottom: "32px" }}>
+          {/* Colored KPI Boxes */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "16px", marginBottom: "32px" }}>
             
-            {/* Total Users - Soft Blue */}
             <div onClick={() => handleTabChange("users")} style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: "12px", padding: "20px", cursor: "pointer", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-              <div style={{ fontSize: "13px", color: "#1e40af", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Total Users</div>
-              <div style={{ fontSize: "32px", fontWeight: "800", color: "#1e3a8a" }}>{users.length}</div>
+              <div style={{ fontSize: "12px", color: "#1e40af", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Total Users</div>
+              <div style={{ fontSize: "28px", fontWeight: "800", color: "#1e3a8a" }}>{users.length}</div>
             </div>
 
-            {/* Total Merchants - Soft Emerald */}
             <div onClick={() => handleTabChange("merchants")} style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: "12px", padding: "20px", cursor: "pointer", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-              <div style={{ fontSize: "13px", color: "#047857", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Total Merchants</div>
-              <div style={{ fontSize: "32px", fontWeight: "800", color: "#064e3b" }}>{merchants.length}</div>
+              <div style={{ fontSize: "12px", color: "#047857", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Total Merchants</div>
+              <div style={{ fontSize: "28px", fontWeight: "800", color: "#064e3b" }}>{merchants.length}</div>
             </div>
 
-            {/* Delivery Agents - Soft Amber */}
             <div onClick={() => handleTabChange("delivery_partners")} style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "12px", padding: "20px", cursor: "pointer", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-              <div style={{ fontSize: "13px", color: "#b45309", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Delivery Agents</div>
-              <div style={{ fontSize: "32px", fontWeight: "800", color: "#78350f" }}>{deliveryPartners.length}</div>
+              <div style={{ fontSize: "12px", color: "#b45309", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Delivery Agents</div>
+              <div style={{ fontSize: "28px", fontWeight: "800", color: "#78350f" }}>{deliveryPartners.length}</div>
             </div>
 
-            {/* System Orders - Soft Purple */}
             <div onClick={() => handleTabChange("orders")} style={{ background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: "12px", padding: "20px", cursor: "pointer", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-              <div style={{ fontSize: "13px", color: "#6d28d9", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>System Orders</div>
-              <div style={{ fontSize: "32px", fontWeight: "800", color: "#4c1d95" }}>{orders.length}</div>
+              <div style={{ fontSize: "12px", color: "#6d28d9", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>System Orders</div>
+              <div style={{ fontSize: "28px", fontWeight: "800", color: "#4c1d95" }}>{orders.length}</div>
             </div>
 
           </div>
@@ -503,8 +542,8 @@ export default function Admin() {
               {filteredDelivery.length === 0 ? (
                 <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No delivery partners found.</div>
               ) : (
-                <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflow: "hidden" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
+                <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "600px" }}>
                     <thead>
                       <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
                         <th style={{ padding: "12px 16px" }}>Agent Name</th>
@@ -555,7 +594,7 @@ export default function Admin() {
           {/* ================= WAREHOUSE & DISPATCH TAB ================= */}
           {activeTab === "warehouse" && (
             <div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
                 <div style={{ background: "#fff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
                   <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: "700", color: "#0f172a" }}>In Warehouse (Packing)</h3>
                   <div style={{ fontSize: "36px", fontWeight: "bold", color: "#92400e" }}>
@@ -573,8 +612,8 @@ export default function Admin() {
               </div>
 
               <h3 style={{ margin: "0 0 16px 0", fontSize: "18px", fontWeight: "700", color: "#0f172a" }}>Orders in Warehouse</h3>
-              <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflow: "hidden" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
+              <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "600px" }}>
                   <thead>
                     <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
                       <th style={{ padding: "12px 16px" }}>Order ID</th>
@@ -605,8 +644,8 @@ export default function Admin() {
              <div>
                <div style={{ marginBottom: "20px" }}><input type="text" placeholder="Search users..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", maxWidth: "350px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px" }} /></div>
                {filteredUsers.length === 0 ? <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No users found.</div> : (
-                 <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflow: "hidden" }}>
-                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
+                 <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
+                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "500px" }}>
                      <thead><tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}><th style={{ padding: "12px 16px" }}>Name</th><th style={{ padding: "12px 16px" }}>Email</th><th style={{ padding: "12px 16px" }}>Role</th><th style={{ padding: "12px 16px", textAlign: "right" }}>Actions</th></tr></thead>
                      <tbody>{filteredUsers.map((u, i) => (<tr key={i} style={{ borderBottom: "1px solid #f1f5f9" }}><td style={{ padding: "12px 16px", fontWeight: "600", color: "#1e293b" }}>{u.name || u.username || "User"}</td><td style={{ padding: "12px 16px", color: "#64748b" }}>{u.email}</td><td style={{ padding: "12px 16px" }}><span style={{ background: "#eff6ff", color: "#1d4ed8", padding: "2px 8px", borderRadius: "4px", fontSize: "12px", fontWeight: "600" }}>{u.role || "buyer"}</span></td><td style={{ padding: "12px 16px", textAlign: "right", display: "flex", gap: "8px", justifyContent: "flex-end" }}><button onClick={() => handleOpenEdit(u)} style={{ background: "#e2e8f0", border: "none", padding: "5px 10px", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>Edit</button><button onClick={() => handleDelete(u.id || u.email, "user")} style={{ background: "#fee2e2", color: "#991b1b", border: "none", padding: "5px 10px", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>Delete</button></td></tr>))}</tbody>
                    </table>
@@ -620,8 +659,8 @@ export default function Admin() {
              <div>
                <div style={{ marginBottom: "20px" }}><input type="text" placeholder="Search merchants..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", maxWidth: "350px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px" }} /></div>
                {filteredMerchants.length === 0 ? <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No merchants found.</div> : (
-                 <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflow: "hidden" }}>
-                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
+                 <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
+                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "400px" }}>
                      <thead><tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}><th style={{ padding: "12px 16px" }}>Store Name</th><th style={{ padding: "12px 16px" }}>Email</th><th style={{ padding: "12px 16px", textAlign: "right" }}>Actions</th></tr></thead>
                      <tbody>{filteredMerchants.map((m, i) => (<tr key={i} style={{ borderBottom: "1px solid #f1f5f9" }}><td style={{ padding: "12px 16px", fontWeight: "600", color: "#1e293b" }}>{m.store_name || m.name || "Merchant Store"}</td><td style={{ padding: "12px 16px", color: "#64748b" }}>{m.email}</td><td style={{ padding: "12px 16px", textAlign: "right", display: "flex", gap: "8px", justifyContent: "flex-end" }}><button onClick={() => handleOpenEdit(m)} style={{ background: "#e2e8f0", border: "none", padding: "5px 10px", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>Edit</button><button onClick={() => handleDelete(m.id || m.email, "merchant")} style={{ background: "#fee2e2", color: "#991b1b", border: "none", padding: "5px 10px", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>Delete</button></td></tr>))}</tbody>
                    </table>
@@ -643,7 +682,7 @@ export default function Admin() {
               </div>
               {filteredProducts.length === 0 ? <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No products found.</div> : (
                 <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "800px" }}>
                     <thead><tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}><th style={{ padding: "12px 16px" }}>Image</th><th style={{ padding: "12px 16px" }}>Product</th><th style={{ padding: "12px 16px" }}>Merchant</th><th style={{ padding: "12px 16px" }}>Price</th><th style={{ padding: "12px 16px" }}>Stock</th><th style={{ padding: "12px 16px" }}>Status</th><th style={{ padding: "12px 16px", textAlign: "right" }}>Actions</th></tr></thead>
                     <tbody>
                       {filteredProducts.map((p, i) => {
@@ -682,10 +721,10 @@ export default function Admin() {
               {filteredWholesale.length === 0 ? <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No wholesale requests found.</div> : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
                   {filteredWholesale.map((w, i) => (
-                    <div key={i} style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", padding: "20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div key={i} style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", padding: "20px", display: "flex", flexDirection: isMobile ? "column" : "row", justifyContent: "space-between", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? "15px" : "0" }}>
                       <div><div style={{ fontSize: "16px", fontWeight: "bold", color: "#1e293b" }}>{w.productName || "Wholesale Product"}</div><div style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>Email: {w.userEmail} | Qty: {w.quantity || 1}</div><div style={{ fontSize: "13px", color: "#475569", marginTop: "4px" }}>Notes: {w.notes || "None"}</div></div>
-                      <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                        <select value={w.status || "Pending"} onChange={(e) => handleWholesaleStatusChange(w.id, e.target.value)} style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
+                      <div style={{ display: "flex", gap: "10px", alignItems: "center", width: isMobile ? "100%" : "auto" }}>
+                        <select value={w.status || "Pending"} onChange={(e) => handleWholesaleStatusChange(w.id, e.target.value)} style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", flex: 1 }}>
                           <option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option>
                         </select>
                       </div>
@@ -699,14 +738,14 @@ export default function Admin() {
           {/* ================= ORDER DETAILS ================= */}
           {activeTab === "orders" && selectedOrderDetails && (
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "10px" }}>
                 <button onClick={() => setSelectedOrderDetails(null)} style={{ background: "transparent", border: "none", color: "#2563eb", fontWeight: "bold", fontSize: "14px", cursor: "pointer", padding: 0 }}>&larr; Back to orders</button>
                 <button onClick={() => window.print()} style={{ background: "#ffffff", border: "1px solid #cbd5e1", color: "#1e293b", padding: "8px 16px", borderRadius: "6px", fontWeight: "600", fontSize: "13px", cursor: "pointer" }}>🖨️ Print Invoice</button>
               </div>
               <div style={{ background: "#ffffff", borderRadius: "10px", border: "1px solid #e2e8f0", padding: "25px", marginBottom: "20px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div>
-                    <h2 style={{ fontSize: "22px", fontWeight: "bold", color: "#0f172a", margin: "0 0 5px 0" }}>Order {String(selectedOrderDetails.order_id).startsWith("JCS-") ? selectedOrderDetails.order_id : `JCS-${selectedOrderDetails.order_id}`}</h2>
+                    <h2 style={{ fontSize: isMobile ? "18px" : "22px", fontWeight: "bold", color: "#0f172a", margin: "0 0 5px 0" }}>Order {String(selectedOrderDetails.order_id).startsWith("JCS-") ? selectedOrderDetails.order_id : `JCS-${selectedOrderDetails.order_id}`}</h2>
                     <div style={{ fontSize: "13px", color: "#64748b", marginBottom: "12px" }}>Placed on {new Date(selectedOrderDetails.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}</div>
                     <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                       <span style={{ ...getStatusBadgeStyle(selectedOrderDetails.status), padding: "3px 10px", borderRadius: "4px", fontSize: "11px", fontWeight: "bold" }}>{String(selectedOrderDetails.status || "SHIPPED").toUpperCase()}</span>
@@ -716,7 +755,7 @@ export default function Admin() {
                 </div>
                 <TrackingTimeline order={selectedOrderDetails} status={normalizeStopStatus(selectedOrderDetails.status)} destination={selectedOrderDetails.shipping_address} />
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "20px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "2fr 1fr", gap: "20px" }}>
                 <div style={{ background: "#ffffff", borderRadius: "10px", border: "1px solid #e2e8f0", padding: "20px" }}>
                   <div style={{ fontSize: "15px", fontWeight: "bold", color: "#0f172a", marginBottom: "15px" }}>Items</div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -749,7 +788,7 @@ export default function Admin() {
           {/* ORDERS TAB LIST */}
           {activeTab === "orders" && !selectedOrderDetails && (
             <div>
-              <div style={{ marginBottom: "20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ marginBottom: "20px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
                 <input type="text" placeholder="Search orders..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", maxWidth: "350px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px" }} />
                 <button onClick={() => setShowAddOrderModal(true)} style={{ background: "#2563eb", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "8px", fontWeight: "600", cursor: "pointer", fontSize: "14px" }}>+ Add Order</button>
               </div>
@@ -759,21 +798,21 @@ export default function Admin() {
                     const badgeStyle = getStatusBadgeStyle(o.status);
                     return (
                       <div key={o.order_id} style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #e2e8f0", padding: "20px" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid #f1f5f9", paddingBottom: "15px" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid #f1f5f9", paddingBottom: "15px", flexWrap: "wrap", gap: "10px" }}>
                           <div>
                             <div style={{ fontSize: "16px", fontWeight: "bold", color: "#2563eb", marginBottom: "4px" }}>Order {String(o.order_id).startsWith("JCS-") ? o.order_id : `JCS-${o.order_id}`}</div>
-                            <div style={{ fontSize: "13px", color: "#64748b", display: "flex", gap: "10px", alignItems: "center" }}><span>Customer: <strong>{o.user_name}</strong> ({o.user_email})</span></div>
-                            <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px", display: "flex", gap: "10px", alignItems: "center" }}><span>Placed on {new Date(o.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}</span><span>•</span><span style={{ background: "#eff6ff", color: "#1e40af", padding: "2px 8px", borderRadius: "4px", fontWeight: "500" }}>{o.payment_method}</span></div>
+                            <div style={{ fontSize: "13px", color: "#64748b", display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}><span>Customer: <strong>{o.user_name}</strong> ({o.user_email})</span></div>
+                            <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px", display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}><span>Placed on {new Date(o.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}</span><span>•</span><span style={{ background: "#eff6ff", color: "#1e40af", padding: "2px 8px", borderRadius: "4px", fontWeight: "500" }}>{o.payment_method}</span></div>
                           </div>
                           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "8px" }}>
                             <span style={{ ...badgeStyle, padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "bold", textTransform: "uppercase" }}>{stopLabel(o.status)}</span>
-                            <select value={normalizeStopStatus(o.status)} onChange={(e) => handleOrderStatusChange(o.order_id, e.target.value)} style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#f8fafc", cursor: "pointer", fontWeight: "500" }}>
+                            <select value={normalizeStopStatus(o.status)} onChange={(e) => handleOrderStatusChange(o.order_id, e.target.value)} style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#f8fafc", cursor: "pointer", fontWeight: "500", width: "100%" }}>
                               {ORDER_STOPS.map((stop) => <option key={stop.status} value={stop.status}>{stop.label}</option>)}
                               <option value="CANCELLED">Cancelled</option>
                             </select>
                           </div>
                         </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "15px" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "15px", flexWrap: "wrap", gap: "10px" }}>
                           <div style={{ fontSize: "14px", fontWeight: "600", color: "#334155" }}>Total: <span style={{ color: "#2563eb", fontWeight: "bold" }}>₹{Number(o.total_amount || 0).toLocaleString()}</span></div>
                           <button onClick={() => setSelectedOrderDetails(o)} style={{ background: "#f1f5f9", color: "#334155", border: "none", padding: "6px 14px", borderRadius: "6px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>View Details &rarr;</button>
                         </div>
@@ -826,10 +865,10 @@ const merchantEmail =
                     <button type="button" onClick={() => setSelectedProductDetails(null)} style={{ background: "rgba(255,255,255,0.12)", color: "#fff", border: "none", borderRadius: "6px", padding: "8px 12px", cursor: "pointer", fontSize: "18px" }}>×</button>
                   </div>
 
-                  <div style={{ padding: "22px" }}>
+                  <div style={{ padding: isMobile ? "16px" : "22px" }}>
                     <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
                       <div style={{ fontWeight: "700", color: "#0f172a", marginBottom: "10px" }}>Merchant Information</div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px", fontSize: "14px" }}>
                         <div><b>Merchant:</b> {merchantName}</div><div><b>Email:</b> {merchantEmail}</div><div><b>Merchant ID:</b> {p.merchantId || "-"}</div><div><b>Created By:</b> {p.createdBy || "-"}</div>
                         <div><b>Status:</b> <span style={{ ...statusStyle, padding: "4px 9px", borderRadius: "999px", fontSize: "12px", fontWeight: "700" }}>{status}</span></div>
                       </div>
@@ -837,12 +876,12 @@ const merchantEmail =
 
                     <div style={{ border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
                       <div style={{ fontWeight: "700", color: "#0f172a", marginBottom: "12px" }}>Product Images ({images.length})</div>
-                      {images.length > 0 ? (<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "12px" }}>{images.map((image, index) => (<div key={`${image}-${index}`} style={{ height: "170px", border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden", background: "#f8fafc" }}><img src={image} alt={`${p.title || "Product"} ${index + 1}`} style={{ width: "100%", height: "100%", objectFit: "contain" }} onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>))}</div>) : (<div style={{ padding: "30px", textAlign: "center", background: "#f8fafc", color: "#64748b", borderRadius: "8px" }}>No merchant images uploaded for this product.</div>)}
+                      {images.length > 0 ? (<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: "12px" }}>{images.map((image, index) => (<div key={`${image}-${index}`} style={{ height: "170px", border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden", background: "#f8fafc" }}><img src={image} alt={`${p.title || "Product"} ${index + 1}`} style={{ width: "100%", height: "100%", objectFit: "contain" }} onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>))}</div>) : (<div style={{ padding: "30px", textAlign: "center", background: "#f8fafc", color: "#64748b", borderRadius: "8px" }}>No merchant images uploaded for this product.</div>)}
                     </div>
 
                     <div style={{ border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
                       <div style={{ fontWeight: "700", color: "#0f172a", marginBottom: "12px" }}>Product Details & Specifications</div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px" }}>
                         {details.map(([label, value]) => (<div key={label} style={{ background: "#f8fafc", borderRadius: "7px", padding: "10px 12px", border: "1px solid #f1f5f9" }}><div style={{ fontSize: "11px", color: "#64748b", marginBottom: "3px" }}>{label}</div><div style={{ fontSize: "13px", color: "#0f172a", fontWeight: "600", wordBreak: "break-word" }}>{value !== undefined && value !== null && String(value).trim() !== "" ? String(value) : "-"}</div></div>))}
                       </div>
                     </div>
@@ -858,8 +897,8 @@ const merchantEmail =
                     </div>
 
                     <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }}>
-                      {status === "PENDING" && (<><button type="button" onClick={() => { setSelectedProductDetails(null); handleApproveProduct(p.id || p._id); }} style={{ background: "#16a34a", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}>Approve Product</button><button type="button" onClick={() => { setSelectedProductDetails(null); handleRejectProduct(p.id || p._id); }} style={{ background: "#dc2626", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}>Reject Product</button></>)}
-                      <button type="button" onClick={() => setSelectedProductDetails(null)} style={{ background: "#e2e8f0", color: "#1e293b", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}>Close</button>
+                      {status === "PENDING" && (<><button type="button" onClick={() => { setSelectedProductDetails(null); handleApproveProduct(p.id || p._id); }} style={{ background: "#16a34a", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600", flex: 1 }}>Approve Product</button><button type="button" onClick={() => { setSelectedProductDetails(null); handleRejectProduct(p.id || p._id); }} style={{ background: "#dc2626", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600", flex: 1 }}>Reject Product</button></>)}
+                      <button type="button" onClick={() => setSelectedProductDetails(null)} style={{ background: "#e2e8f0", color: "#1e293b", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600", width: isMobile ? "100%" : "auto" }}>Close</button>
                     </div>
                   </div>
                 </div>
@@ -871,7 +910,7 @@ const merchantEmail =
 
       {/* EDIT MODAL */}
       {editingItem && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
           <div style={{ background: "#fff", padding: "32px", borderRadius: "16px", width: "100%", maxWidth: "400px" }}>
             <h3 style={{ margin: "0 0 20px 0", fontSize: "18px", fontWeight: "bold" }}>Edit Record</h3>
             <form onSubmit={handleSaveEdit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -892,8 +931,8 @@ const merchantEmail =
 
       {/* ADD ORDER MODAL */}
       {showAddOrderModal && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
-          <div style={{ background: "#fff", padding: "32px", borderRadius: "16px", width: "100%", maxWidth: "450px" }}>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
+          <div style={{ background: "#fff", padding: "32px", borderRadius: "16px", width: "100%", maxWidth: "450px", maxHeight: "90vh", overflowY: "auto" }}>
             <h3 style={{ margin: "0 0 20px 0", fontSize: "18px", fontWeight: "bold" }}>Add Manual Order</h3>
             <form onSubmit={handleCreateOrder} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               <div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Order ID</label><input type="text" required placeholder="e.g. 1001" value={newOrderForm.order_id} onChange={(e) => setNewOrderForm({ ...newOrderForm, order_id: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div>
