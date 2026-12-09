@@ -2,39 +2,174 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
-import { 
-  LayoutDashboard, ShoppingBag, Package, Tags, 
-  Warehouse, RefreshCw, Truck, Users, Bike, 
-  IndianRupee, Image as ImageIcon, MapPin, CheckCircle, Menu, X
+import {
+  ShoppingBag, Package, Warehouse, Truck, Users, Store,
+  IndianRupee, MapPin, CheckCircle, Menu, X, Search, Plus, Printer, ArrowLeft, LogOut,
 } from "lucide-react";
 
 /* =========================================================
-   PRINT INVOICE STYLES
+   DESIGN SYSTEM  (Amazon navy header + Flipkart blue actions)
 ========================================================= */
-const printStyles = `
-  @media print {
-    @page { margin: 15mm; size: auto; }
-    .no-print { display: none !important; }
-    .invoice-print { display: block !important; width: 100%; background: white !important; color: black !important; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
-  }
-  .invoice-print { display: none; }
-  .inv-top { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 30px; }
-  .inv-brand { font-size: 28px; font-weight: 900; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: -0.5px; }
-  .inv-seller { font-size: 13px; line-height: 1.5; color: #333; }
-  .inv-meta { text-align: right; font-size: 13px; line-height: 1.6; color: #333; }
-  .inv-meta h2 { margin: 0 0 12px 0; font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
-  .inv-meta span { font-weight: 700; color: #000; }
-  .inv-parties { display: flex; justify-content: space-between; margin-bottom: 30px; font-size: 14px; line-height: 1.5; }
-  .inv-parties h4 { margin: 0 0 6px 0; font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
-  .inv-parties strong { font-size: 15px; color: #000; }
-  .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 14px; }
-  .inv-table th { background: #f4f4f4; font-weight: 700; padding: 12px; text-align: left; border-bottom: 2px solid #ddd; text-transform: uppercase; font-size: 12px; color: #333; }
-  .inv-table td { border-bottom: 1px solid #ddd; padding: 12px; color: #333; }
-  .inv-table .num { text-align: right; }
-  .inv-totals { width: 320px; margin-left: auto; font-size: 14px; }
-  .inv-totals > div { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; color: #333; }
-  .inv-grand { font-weight: 800; font-size: 18px; border-bottom: none !important; border-top: 2px solid #000; margin-top: 8px; padding-top: 12px; color: #000; }
-  .inv-foot { margin-top: 60px; text-align: center; font-size: 13px; color: #666; line-height: 1.5; }
+const styles = `
+:root{
+  --navy:#131921; --navy-2:#232f3e; --blue:#2874f0; --blue-d:#1a5fd0; --blue-l:#e8f0fe;
+  --orange:#ff9f00; --orange-d:#e68a00; --green:#388e3c; --green-l:#e6f4ea;
+  --red:#d32f2f; --red-l:#fdecea; --amber-l:#fff4e0; --amber:#b26a00;
+  --bg:#f1f3f6; --card:#fff; --line:#e0e0e0; --text:#212121; --muted:#757575; --r:4px;
+}
+.adm *{box-sizing:border-box}
+.adm{display:flex;height:100vh;background:var(--bg);color:var(--text);overflow:hidden;
+  font-family:Inter,Roboto,"Segoe UI",Arial,sans-serif;font-size:14px}
+.adm button{font-family:inherit}
+.adm :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* sidebar */
+.a-side{width:248px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;flex-shrink:0;z-index:1000;transition:margin-left .25s ease}
+.a-side.closed{margin-left:-249px}
+.a-x{margin-left:auto;background:none;border:0;color:#b8c2cc;cursor:pointer;display:flex;padding:4px;border-radius:4px}
+.a-x:hover{color:#fff;background:var(--navy-2)}
+.a-brand{height:56px;background:var(--navy);display:flex;align-items:center;gap:10px;padding:0 16px;color:#fff;flex-shrink:0;border-bottom:3px solid var(--orange)}
+.a-logo{width:30px;height:30px;border-radius:4px;background:var(--orange);color:var(--navy);display:grid;place-items:center;font-weight:800;font-size:13px}
+.a-brand b{font-size:15px;line-height:1.1}.a-brand small{display:block;font-size:11px;color:#b8c2cc;font-weight:400}
+.a-navwrap{flex:1;overflow-y:auto;padding:12px 0}
+.a-group{padding:10px 16px 6px;font-size:12px;color:var(--muted);font-weight:600}
+.a-nav{width:100%;display:flex;align-items:center;gap:12px;padding:11px 16px;border:0;border-left:3px solid transparent;background:none;
+  color:#424242;font-size:14px;cursor:pointer;text-align:left}
+.a-nav:hover{background:#f5f7fa}
+.a-nav.on{background:var(--blue-l);color:var(--blue);border-left-color:var(--blue);font-weight:600}
+.a-live{margin-left:auto;background:var(--green);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600}
+.a-sidefoot{padding:12px 16px;border-top:1px solid var(--line)}
+.a-overlay{display:none}
+
+/* top bar */
+.a-main{flex:1;display:flex;flex-direction:column;min-width:0;height:100%}
+.a-top{height:56px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}
+.a-top .l{display:flex;align-items:center;gap:14px;font-weight:600;font-size:15px}
+.a-burger{display:flex;background:none;border:0;color:#fff;cursor:pointer;padding:4px;border-radius:4px}
+.a-burger:hover{background:var(--navy-2)}
+.a-role{background:var(--navy-2);border:1px solid #3a4553;border-radius:var(--r);padding:6px 12px;font-size:13px;white-space:nowrap}
+.a-body{flex:1;overflow-y:auto;padding:24px}
+.a-h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.a-sub{margin:0 0 20px;color:var(--muted)}
+
+/* kpis */
+.a-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:24px}
+.a-kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;
+  border-top:3px solid var(--c);transition:box-shadow .15s}
+.a-kpi:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.a-kpi i{width:42px;height:42px;border-radius:50%;background:var(--bg-c);color:var(--c);display:grid;place-items:center;flex-shrink:0}
+.a-kpi span{display:block;color:var(--muted);font-size:13px}.a-kpi strong{font-size:24px;font-weight:600}
+
+/* generic */
+.a-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.a-card h3{margin:0 0 12px;font-size:16px;font-weight:600}
+.a-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.a-search{position:relative;width:100%;max-width:360px}
+.a-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.a-search input{width:100%;padding:10px 12px 10px 38px;border:1px solid var(--line);border-radius:var(--r);background:#fff;font-size:14px}
+.a-search input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 2px var(--blue-l)}
+.a-empty{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:48px 20px;text-align:center;color:var(--muted)}
+.a-err{background:var(--red-l);border:1px solid #f5c2c0;color:#a31515;padding:12px 16px;border-radius:var(--r);margin-bottom:16px}
+.a-tw{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow-x:auto}
+.a-t{width:100%;border-collapse:collapse;text-align:left}
+.a-t th{background:#fafafa;color:var(--muted);font-weight:600;font-size:12.5px;padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+.a-t td{padding:12px 16px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+.a-t tbody tr:hover{background:#fafcff}
+.a-t .r{text-align:right;white-space:nowrap}
+.a-t .r .a-btn{margin-left:6px}
+.a-strong{font-weight:600}.a-mut{color:var(--muted)}.a-price{color:var(--green);font-weight:600}
+
+/* buttons */
+.a-btn{border:1px solid var(--line);background:#fff;color:#212121;padding:7px 14px;border-radius:var(--r);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.a-btn:hover{background:#f5f5f5}
+.a-btn.p{background:var(--blue);border-color:var(--blue);color:#fff}.a-btn.p:hover{background:var(--blue-d)}
+.a-btn.o{background:var(--orange);border-color:var(--orange-d);color:var(--navy)}.a-btn.o:hover{background:var(--orange-d)}
+.a-btn.g{background:var(--green);border-color:var(--green);color:#fff}.a-btn.g:hover{filter:brightness(.92)}
+.a-btn.d{background:#fff;border-color:#f0b4b2;color:var(--red)}.a-btn.d:hover{background:var(--red-l)}
+.a-btn.dd{background:var(--red);border-color:var(--red);color:#fff}
+.a-btn.lg{padding:10px 18px;font-size:14px}
+.a-link{background:none;border:0;color:var(--blue);font-weight:600;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+
+/* pills */
+.a-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+.a-pill.green{background:var(--green-l);color:#1b5e20}.a-pill.blue{background:var(--blue-l);color:#1a56c4}
+.a-pill.amber{background:var(--amber-l);color:var(--amber)}.a-pill.red{background:var(--red-l);color:#a31515}
+.a-tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.a-tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 18px;font-size:14px;color:var(--muted);cursor:pointer;white-space:nowrap;font-weight:600}
+.a-tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* order cards */
+.a-order{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px}
+.a-oh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 20px;background:#fafafa;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.a-oh b{display:block;color:var(--text);font-weight:600;font-size:14px}
+.a-ob{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.a-sel{padding:7px 10px;border:1px solid var(--line);border-radius:var(--r);background:#fff;font-size:13px;min-width:200px}
+.a-prog{height:4px;background:#e0e0e0;border-radius:2px;margin:0 20px 16px;overflow:hidden}
+.a-prog div{height:100%;background:var(--green)}
+.a-grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.a-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #f0f0f0}
+.a-sum{display:flex;justify-content:space-between;padding:4px 0;color:var(--muted)}
+.a-sum.t{margin-top:8px;padding-top:12px;border-top:1px solid var(--line);color:var(--text);font-weight:600;font-size:16px}
+.a-in{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:var(--r);font-size:14px}
+.a-in:focus{border-color:var(--blue);outline:none}.a-in:disabled{background:#f5f5f5}
+.a-lab{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+
+/* modals */
+.a-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.a-mc{background:#fff;border-radius:var(--r);width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.a-mh{position:sticky;top:0;background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.a-mh b{font-size:17px}.a-mh small{display:block;color:#b8c2cc;font-size:12px}
+.a-mh button{background:none;border:0;color:#fff;cursor:pointer}
+.a-spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.a-spec div{background:#fff;padding:10px 12px}.a-spec small{display:block;color:var(--muted);font-size:12px}.a-spec b{font-size:13px;font-weight:600;word-break:break-word}
+.a-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.a-imgs div{height:150px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fafafa}
+.a-imgs img,.a-thumb img{width:100%;height:100%;object-fit:contain}
+.a-thumb{width:56px;height:56px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fafafa;display:grid;place-items:center;font-size:11px;color:var(--muted)}
+
+/* tracking */
+.a-track{display:flex;min-width:820px;padding-bottom:6px}
+.a-stop{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;text-align:center;padding:0 4px}
+.a-stop::after{content:"";position:absolute;top:14px;left:50%;width:100%;height:3px;background:#e0e0e0;z-index:0}
+.a-stop.line::after{background:var(--green)}.a-stop:last-child::after{display:none}
+.a-dot{width:30px;height:30px;border-radius:50%;background:#e0e0e0;color:#9e9e9e;display:grid;place-items:center;font-weight:700;font-size:12px;z-index:1}
+.a-stop.done .a-dot{background:var(--green);color:#fff}
+.a-stop.cur .a-dot{background:var(--blue);box-shadow:0 0 0 4px #bcd3fa}
+.a-stop b{font-size:12px;margin-top:8px;color:#9e9e9e;line-height:1.2}.a-stop.done b{color:var(--text)}
+.a-stop span{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.2}
+.a-stop em{font-style:normal;font-size:10px;color:var(--blue);font-weight:600;margin-top:5px}
+
+/* responsive */
+@media (max-width:768px){
+  .a-side{position:fixed;top:0;bottom:0;left:0;transform:translateX(-100%);transition:transform .25s;box-shadow:4px 0 24px rgba(0,0,0,.2)}
+  .a-side.closed{margin-left:0}
+  .a-side.open{transform:none}
+  .a-overlay.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999}
+  .a-top{padding:0 14px}.a-body{padding:16px}.a-grid2{grid-template-columns:1fr}
+  .a-hide-m{display:none}
+}
+
+/* print invoice */
+@media print{
+  @page{margin:12mm;size:A4 portrait}
+  html,body{background:#fff !important}
+  .adm{display:block !important;height:auto !important;overflow:visible !important;background:#fff !important}
+  .no-print,.a-modal{display:none !important}
+  .invoice-print{display:block !important;width:100%;background:#fff;color:#000;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.invoice-print{display:none;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#222}
+.inv-top{display:flex;justify-content:space-between;gap:24px;padding-bottom:16px;margin-bottom:20px;border-bottom:3px solid #131921}
+.inv-brand{font-size:24px;font-weight:800;margin:0 0 6px;color:#131921}
+.inv-meta{text-align:right}.inv-meta h2{margin:0 0 8px;font-size:20px;letter-spacing:1px}.inv-meta b{color:#000}
+.inv-parties{display:flex;justify-content:space-between;gap:24px;margin-bottom:22px}
+.inv-parties>div{flex:1}.inv-parties h4{margin:0 0 4px;font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.5px}
+.inv-table{width:100%;border-collapse:collapse;margin-bottom:20px}
+.inv-table th{background:#f1f3f6;text-align:left;padding:10px;border-bottom:2px solid #ccc;font-size:12px;text-transform:uppercase}
+.inv-table td{padding:10px;border-bottom:1px solid #ddd}.inv-table .num{text-align:right}
+.inv-totals{width:300px;margin-left:auto}.inv-totals>div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee}
+.inv-grand{font-weight:800;font-size:16px;border-top:2px solid #131921;border-bottom:0 !important;margin-top:6px;padding-top:10px !important}
+.inv-foot{margin-top:48px;text-align:center;color:#666;font-size:12px}
 `;
 
 const SELLER = {
@@ -58,63 +193,6 @@ const TRACKING_STOPS = [
 const HUB_STOPS = { HUB_1: 5, HUB_2: 6, HUB_3: 7, HUB_4: 8 };
 const formatStopTime = (ms) => new Date(ms).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
-function TrackingTimeline({ order, status, destination }) {
-  const total = TRACKING_STOPS.length;
-  if (status === "CANCELLED") return <div style={{ padding: "15px", background: "#fef2f2", border: "1px solid #fecaca", color: "#991b1b", borderRadius: "8px", marginTop: "20px" }}><h3 style={{ margin: "0 0 10px 0", fontSize: "16px" }}>Shipment tracking</h3><p style={{ margin: 0, fontSize: "14px" }}>This order was cancelled.</p></div>;
-  const created = order.created_at ? new Date(order.created_at).getTime() : Date.now();
-  const hour = 60 * 60 * 1000;
-  let done = 1;
-  if (status === "DELIVERED" || status === "COMPLETED") done = total;
-  else if (status === "OUT_FOR_DELIVERY") done = 9;
-  else if (HUB_STOPS[status]) done = HUB_STOPS[status];
-  else if (status === "SHIPPED" || status === "DISPATCHED") done = 4;
-  else if (["PROCESSING", "CONFIRMED", "ACCEPTED"].includes(status)) done = 3;
-  else if (status === "PAID") done = 2;
-
-  return (
-    <div style={{ marginTop: "20px", background: "#fff", borderRadius: "10px", border: "1px solid #e2e8f0", padding: "20px", overflowX: "auto" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "bold", color: "#0f172a" }}>Shipment tracking</h3>
-        <span style={{ fontSize: "13px", background: "#f1f5f9", color: "#475569", padding: "4px 10px", borderRadius: "12px", fontWeight: "600" }}>{done} of {total} stops completed</span>
-      </div>
-      <div style={{ display: "flex", paddingBottom: "10px", gap: "0", minWidth: "800px" }}>
-        {TRACKING_STOPS.map((stop, index) => {
-          const isDone = index < done;
-          const isCurrent = isDone && index === done - 1 && done < total;
-          const place = index === total - 1 ? destination : stop.place;
-          let circleBg = "#e2e8f0", circleColor = "#94a3b8", titleColor = "#94a3b8";
-          if (isDone) { circleBg = isCurrent ? "#2563eb" : "#10b981"; circleColor = "#fff"; titleColor = "#0f172a"; }
-          return (
-            <div key={index} style={{ flex: "1", display: "flex", flexDirection: "column", alignItems: "center", position: "relative" }}>
-              {index !== total - 1 && <div style={{ position: "absolute", top: "18px", left: "50%", width: "100%", height: "3px", background: index < done - 1 ? "#10b981" : "#e2e8f0", zIndex: 0 }} />}
-              <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: circleBg, color: circleColor, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "14px", zIndex: 1, border: isCurrent ? "4px solid #bfdbfe" : "none", boxSizing: "border-box" }}>
-                {isDone ? "✓" : index + 1}
-              </div>
-              <div style={{ textAlign: "center", marginTop: "10px", zIndex: 1, padding: "0 5px" }}>
-                <div style={{ fontSize: "12px", fontWeight: "bold", color: titleColor, lineHeight: "1.2" }}>{stop.title}</div>
-                <div style={{ fontSize: "11px", color: "#64748b", marginTop: "4px", lineHeight: "1.2" }}>{place}</div>
-                {isDone && <div style={{ fontSize: "10px", color: "#2563eb", marginTop: "6px", fontWeight: "600" }}>{formatStopTime(Date.now() - (done - index) * hour)}</div>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function StarRating({ rating = 0, size = 16, showEmpty = true }) {
-  return (
-    <span style={{ display: "inline-flex", gap: "2px", verticalAlign: "middle" }}>
-      {[1, 2, 3, 4, 5].map((s) => {
-        const filled = s <= Number(rating);
-        if (!filled && !showEmpty) return null;
-        return <span key={s} style={{ fontSize: `${size}px`, lineHeight: 1, color: filled ? "#f59e0b" : "#cbd5e1" }}>{filled ? "★" : "☆"}</span>;
-      })}
-    </span>
-  );
-}
-
 const ORDER_STOPS = [
   { status: "PENDING", label: "1. Order placed" }, { status: "PAID", label: "2. Payment confirmed" },
   { status: "PROCESSING", label: "3. Packed & quality checked" }, { status: "SHIPPED", label: "4. Shipped" },
@@ -124,25 +202,80 @@ const ORDER_STOPS = [
 ];
 const STATUS_ALIASES = { PLACED: "PENDING", CONFIRMED: "PROCESSING", ACCEPTED: "PROCESSING", PACKED: "PROCESSING", DISPATCHED: "SHIPPED", COMPLETED: "DELIVERED" };
 const normalizeStopStatus = (raw) => STATUS_ALIASES[String(raw || "PENDING").trim().toUpperCase()] || String(raw || "PENDING").trim().toUpperCase();
-const stopLabel = (raw) => { const code = normalizeStopStatus(raw); if (code === "CANCELLED") return "Cancelled"; const stop = ORDER_STOPS.find((s) => s.status === code); return stop ? stop.label : code; };
+const stopLabel = (raw) => { const code = normalizeStopStatus(raw); if (code === "CANCELLED") return "Cancelled"; const stop = ORDER_STOPS.find((s) => s.status === code); return stop ? stop.label.replace(/^\d+\.\s*/, "") : code; };
+const stopsDone = (status) => {
+  if (status === "DELIVERED" || status === "COMPLETED") return TRACKING_STOPS.length;
+  if (status === "OUT_FOR_DELIVERY") return 9;
+  if (HUB_STOPS[status]) return HUB_STOPS[status];
+  if (status === "SHIPPED" || status === "DISPATCHED") return 4;
+  if (["PROCESSING", "CONFIRMED", "ACCEPTED"].includes(status)) return 3;
+  if (status === "PAID") return 2;
+  return 1;
+};
+const pillClass = (status) => {
+  const st = String(status || "").toUpperCase();
+  if (st === "DELIVERED" || st === "COMPLETED") return "green";
+  if (st === "CANCELLED" || st === "REJECTED") return "red";
+  if (st === "PENDING" || st === "PROCESSING" || st === "PAID") return "amber";
+  return "blue";
+};
+
+function TrackingTimeline({ order, status, destination }) {
+  const total = TRACKING_STOPS.length;
+  if (status === "CANCELLED") return <div className="a-err" style={{ marginTop: 16, marginBottom: 0 }}><b>Shipment tracking</b><div>This order was cancelled.</div></div>;
+  const hour = 3600000;
+  const done = stopsDone(status);
+  return (
+    <div style={{ marginTop: 20, overflowX: "auto" }}>
+      <div className="a-bar" style={{ marginBottom: 14 }}>
+        <b style={{ fontSize: 15 }}>Shipment tracking</b>
+        <span className="a-pill blue">{done} of {total} stops completed</span>
+      </div>
+      <div className="a-track">
+        {TRACKING_STOPS.map((stop, i) => {
+          const isDone = i < done, isCur = isDone && i === done - 1 && done < total;
+          return (
+            <div key={i} className={`a-stop${isDone ? " done" : ""}${isCur ? " cur" : ""}${i < done - 1 ? " line" : ""}`}>
+              <div className="a-dot">{isDone ? "✓" : i + 1}</div>
+              <b>{stop.title}</b>
+              <span>{i === total - 1 ? destination : stop.place}</span>
+              {isDone && <em>{formatStopTime(Date.now() - (done - i) * hour)}</em>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const NAV = [
+  { group: "Operations", items: [["orders", "Live Orders", ShoppingBag, true], ["products", "Products Catalog", Package]] },
+  { group: "Logistics & Fleet", items: [["delivery_partners", "Delivery Partners", Truck], ["warehouse", "Warehouse & Dispatch", Warehouse], ["users", "Customers", Users], ["merchants", "Merchants", Store]] },
+  { group: "Procurement", items: [["wholesale", "Wholesale Requests", IndianRupee]] },
+];
+const TITLES = { orders: "Live Orders", delivery_partners: "Delivery Partners", warehouse: "Warehouse & Dispatch", users: "Customers", merchants: "Merchants", products: "Products Catalog", wholesale: "Wholesale Requests" };
+const SUBS = { delivery_partners: "Manage registered delivery agents and their assigned cities.", warehouse: "Track dispatch batches and warehouse operations." };
+
+const SearchBox = ({ value, onChange, placeholder }) => (
+  <div className="a-search"><Search size={16} /><input type="text" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} /></div>
+);
+const Empty = ({ children }) => <div className="a-empty">{children}</div>;
+const Field = ({ label, children }) => <div><label className="a-lab">{label}</label>{children}</div>;
 
 export default function Admin() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Responsive state
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const isMobile = windowWidth < 768;
-
-  useEffect(() => {
-    const handleResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
+  const [sidebarOpen, setSidebarOpen] = useState(localStorage.getItem("adminSidebar") !== "closed");
+  const toggleSidebar = () => {
+    if (window.innerWidth <= 768) return setIsMobileMenuOpen((v) => !v);
+    const next = !sidebarOpen;
+    setSidebarOpen(next);
+    localStorage.setItem("adminSidebar", next ? "open" : "closed");
+  };
   const [activeTab, setActiveTab] = useState(localStorage.getItem("adminActiveTab") || "orders");
-  
+
   const [users, setUsers] = useState([]);
   const [merchants, setMerchants] = useState([]);
   const [deliveryPartners, setDeliveryPartners] = useState([]);
@@ -152,7 +285,6 @@ export default function Admin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [feedbackFilter, setFeedbackFilter] = useState("ALL");
   const [approvalFilter, setApprovalFilter] = useState("ALL");
   const [selectedOrderDetails, setSelectedOrderDetails] = useState(null);
   const [selectedProductDetails, setSelectedProductDetails] = useState(null);
@@ -166,37 +298,36 @@ export default function Admin() {
     setActiveTab(tab);
     setSelectedOrderDetails(null);
     setSelectedProductDetails(null);
-    if (isMobile) setIsMobileMenuOpen(false); // Close menu on mobile when navigating
+    setIsMobileMenuOpen(false);
   };
 
   /* ---------------- AUTH ---------------- */
   const readStoredUser = () => {
-    const keys = ["jcs_user", "user", "adminUser"];
-    for (const key of keys) {
+    for (const key of ["jcs_user", "user", "adminUser"]) {
       try { const raw = localStorage.getItem(key); if (!raw) continue; const parsed = JSON.parse(raw); if (parsed && typeof parsed === "object") return parsed; } catch (err) {}
     }
     return {};
   };
   const readStoredToken = () => {
-    const keys = ["jcs_token", "token", "adminToken", "accessToken"];
-    for (const key of keys) { const value = localStorage.getItem(key); if (value && value !== "null" && value !== "undefined") return value; }
+    for (const key of ["jcs_token", "token", "adminToken", "accessToken"]) { const value = localStorage.getItem(key); if (value && value !== "null" && value !== "undefined") return value; }
     return null;
   };
 
   useEffect(() => {
     const storedUser = readStoredUser(); const storedToken = readStoredToken();
-    const candidates = [user, storedUser].filter(Boolean);
-    const adminUser = candidates.find((candidate) => {
-      const email = String(candidate?.email || "").trim().toLowerCase(); const role = String(candidate?.role || "").trim().toLowerCase();
+    const adminUser = [user, storedUser].filter(Boolean).find((c) => {
+      const email = String(c?.email || "").trim().toLowerCase(); const role = String(c?.role || "").trim().toLowerCase();
       return role === "admin" || email === "thotarushitha22@gmail.com";
     });
     if (!Boolean(storedToken && adminUser)) navigate("/login", { replace: true });
   }, [user, navigate]);
 
   useEffect(() => { loadData(); }, [activeTab]);
-  useEffect(() => { setSearchTerm(""); setFeedbackFilter("ALL"); }, [activeTab]);
+  useEffect(() => { setSearchTerm(""); }, [activeTab]);
 
   const cleanOrderId = (id) => String(id || "").trim().replace(/^JCS-/i, "");
+  const jcsId = (id) => (String(id).startsWith("JCS-") ? id : `JCS-${id}`);
+  const fmtDate = (d) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
 
   /* ---------------- DATA LOAD ---------------- */
   const loadData = async () => {
@@ -206,11 +337,11 @@ export default function Admin() {
       try { uData = await api.get("/admin/users"); } catch (err) {}
       try { mData = await api.get("/admin/merchants"); } catch (err) {}
       try { dData = await api.get("/admin/delivery-partners"); } catch (err) {}
-      
+
       const apiUsers = Array.isArray(uData?.data) ? uData.data : uData?.data?.users || uData?.data?.data || [];
-      const apiMerchants = Array.isArray(mData?.data) ? mData.data : uData?.data?.merchants || mData?.data?.data || [];
+      const apiMerchants = Array.isArray(mData?.data) ? mData.data : mData?.data?.merchants || mData?.data?.data || [];
       const apiDelivery = Array.isArray(dData?.data) ? dData.data : dData?.data?.users || dData?.data?.data || [];
-      
+
       const localUsersRegistry = JSON.parse(localStorage.getItem("jcs_users") || "[]");
       const localDeliveryRegistry = JSON.parse(localStorage.getItem("jcs_delivery_partners") || "[]");
 
@@ -219,7 +350,7 @@ export default function Admin() {
 
       setUsers(uniqueRegistry.filter((u) => u.role !== "merchant" && u.role !== "seller" && u.role !== "admin" && u.role !== "delivery"));
       setMerchants(uniqueRegistry.filter((u) => u.role === "merchant" || u.role === "seller"));
-      
+
       const combinedDelivery = [...localDeliveryRegistry, ...apiDelivery.map((d) => ({ ...d, role: "delivery" }))];
       setDeliveryPartners(Array.from(new Map(combinedDelivery.map((item) => [item.email || item.id || item._id, item])).values()));
 
@@ -243,21 +374,18 @@ export default function Admin() {
       localOrders.forEach((order) => { const id = cleanOrderId(order.orderId || order.order_id || order.id); if (id) orderMap.set(id, order); });
       apiOrders.forEach((order) => { const id = cleanOrderId(order.orderId || order.order_id || order.id); if (id) orderMap.set(id, order); });
 
-      const formattedOrders = Array.from(orderMap.values()).map((o) => {
-        const rawId = cleanOrderId(o.orderId || o.id || o.order_id);
-        return {
-          order_id: rawId, user_name: o.shippingName || o.customerName || o.user_name || o.buyer?.name || "Customer",
-          user_email: o.shippingEmail || o.customerEmail || o.user_email || o.buyer?.email || "N/A",
-          total_amount: Number(o.totalAmount || o.total_amount || o.amount || 0), tracking_number: o.tracking_number || o.trackingNumber || "",
-          status: String(o.status || "SHIPPED").toUpperCase(), payment_method: o.payment_method_title || o.paymentMethod || o.payment_method || "Cash on Delivery (COD)",
-          created_at: o.created_at || o.createdAt || new Date().toISOString(), shipping_address: o.shippingAddress || o.shipping_address || o.address || "Vijayawada, India",
-          items: o.items || o.orderItems || [{ title: "Product Item", qty: 1, price: o.totalAmount || 0 }],
-          cancel_reason: o.cancelReason || o.cancel_reason || o.cancellationReason || null,
-          delivery_rating: o.deliveryRating ?? o.delivery_rating ?? o.rating ?? null,
-          delivery_feedback: o.deliveryFeedback || o.delivery_feedback || o.feedback || null,
-        };
-      });
-      setOrders(formattedOrders);
+      setOrders(Array.from(orderMap.values()).map((o) => ({
+        order_id: cleanOrderId(o.orderId || o.id || o.order_id),
+        user_name: o.shippingName || o.customerName || o.user_name || o.buyer?.name || "Customer",
+        user_email: o.shippingEmail || o.customerEmail || o.user_email || o.buyer?.email || "N/A",
+        total_amount: Number(o.totalAmount || o.total_amount || o.amount || 0), tracking_number: o.tracking_number || o.trackingNumber || "",
+        status: String(o.status || "SHIPPED").toUpperCase(), payment_method: o.payment_method_title || o.paymentMethod || o.payment_method || "Cash on Delivery (COD)",
+        created_at: o.created_at || o.createdAt || new Date().toISOString(), shipping_address: o.shippingAddress || o.shipping_address || o.address || "Vijayawada, India",
+        items: o.items || o.orderItems || [{ title: "Product Item", qty: 1, price: o.totalAmount || 0 }],
+        cancel_reason: o.cancelReason || o.cancel_reason || o.cancellationReason || null,
+        delivery_rating: o.deliveryRating ?? o.delivery_rating ?? o.rating ?? null,
+        delivery_feedback: o.deliveryFeedback || o.delivery_feedback || o.feedback || null,
+      })));
     } catch (err) { setError("Could not connect to the server or fetch records."); } finally { setLoading(false); }
   };
 
@@ -269,18 +397,17 @@ export default function Admin() {
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     const itemId = editingItem.id || editingItem._id || editingItem.email;
+    const patch = (list) => list.map((u) => (u.id === itemId || u.email === itemId ? { ...u, ...editForm } : u));
     try {
-      if (activeTab === "users" || activeTab === "merchants" || activeTab === "delivery_partners") {
-        if (activeTab === "users") setUsers(users.map((u) => u.id === itemId || u.email === itemId ? { ...u, ...editForm } : u));
-        if (activeTab === "merchants") setMerchants(merchants.map((u) => u.id === itemId || u.email === itemId ? { ...u, ...editForm } : u));
-        if (activeTab === "delivery_partners") setDeliveryPartners(deliveryPartners.map((u) => u.id === itemId || u.email === itemId ? { ...u, ...editForm } : u));
-        
-        let registry = JSON.parse(localStorage.getItem("jcs_users") || "[]");
-        registry = registry.map((u) => u.email === itemId || u.id === itemId ? { ...u, ...editForm } : u);
-        localStorage.setItem("jcs_users", JSON.stringify(registry));
+      if (["users", "merchants", "delivery_partners"].includes(activeTab)) {
+        if (activeTab === "users") setUsers(patch(users));
+        if (activeTab === "merchants") setMerchants(patch(merchants));
+        if (activeTab === "delivery_partners") setDeliveryPartners(patch(deliveryPartners));
+        const registry = JSON.parse(localStorage.getItem("jcs_users") || "[]");
+        localStorage.setItem("jcs_users", JSON.stringify(patch(registry)));
       } else if (activeTab === "products") {
         if (editingItem._id || editingItem.id) { try { await api.put(`/products/${encodeURIComponent(itemId)}`, editForm); } catch (err) {} }
-        const updatedProducts = products.map((p) => p.id === itemId || p._id === itemId ? { ...p, ...editForm } : p);
+        const updatedProducts = products.map((p) => (p.id === itemId || p._id === itemId ? { ...p, ...editForm } : p));
         setProducts(updatedProducts);
         localStorage.setItem("jcs_products", JSON.stringify(updatedProducts));
       }
@@ -289,15 +416,14 @@ export default function Admin() {
   };
   const handleDelete = async (id, type) => {
     if (!window.confirm(`Are you sure you want to permanently delete this ${type}?`)) return;
+    const keep = (list) => list.filter((u) => String(u.id || u.email) !== String(id));
     try {
       if (type === "user" || type === "merchant" || type === "delivery") {
         if (id) { try { await api.delete(`/admin/${type}s/${encodeURIComponent(id)}`); } catch (err) {} }
-        let registry = JSON.parse(localStorage.getItem("jcs_users") || "[]");
-        registry = registry.filter((u) => String(u.id || u.email) !== String(id));
-        localStorage.setItem("jcs_users", JSON.stringify(registry));
-        if (type === "user") setUsers(users.filter((u) => String(u.id || u.email) !== String(id)));
-        if (type === "merchant") setMerchants(merchants.filter((m) => String(m.id || m.email) !== String(id)));
-        if (type === "delivery") setDeliveryPartners(deliveryPartners.filter((d) => String(d.id || d.email) !== String(id)));
+        localStorage.setItem("jcs_users", JSON.stringify(keep(JSON.parse(localStorage.getItem("jcs_users") || "[]"))));
+        if (type === "user") setUsers(keep(users));
+        if (type === "merchant") setMerchants(keep(merchants));
+        if (type === "delivery") setDeliveryPartners(keep(deliveryPartners));
       } else if (type === "product") {
         if (id) { try { await api.delete(`/products/${encodeURIComponent(id)}`); } catch (err) {} }
         const updatedProducts = products.filter((p) => String(p.id || p._id) !== String(id));
@@ -313,40 +439,37 @@ export default function Admin() {
     const cleanId = cleanOrderId(orderId); const normalizedStatus = String(newStatus).toUpperCase();
     try {
       await api.put(`/orders/${encodeURIComponent(cleanId)}/status`, { status: normalizedStatus });
-      const updatedOrders = orders.map((order) => cleanOrderId(order.order_id) === cleanId ? { ...order, status: normalizedStatus } : order);
-      setOrders(updatedOrders);
+      setOrders(orders.map((order) => (cleanOrderId(order.order_id) === cleanId ? { ...order, status: normalizedStatus } : order)));
       if (selectedOrderDetails && cleanOrderId(selectedOrderDetails.order_id) === cleanId) setSelectedOrderDetails({ ...selectedOrderDetails, status: normalizedStatus });
     } catch (err) { setError(err.response?.data?.message || "Failed to update order status."); }
   };
   const handleOrderTrackingChange = (orderId, newTrackingNumber) => {
-    const targetIdStr = cleanOrderId(orderId);
-    const updatedOrders = orders.map((order) => cleanOrderId(order.order_id) === targetIdStr ? { ...order, tracking_number: newTrackingNumber } : order);
-    setOrders(updatedOrders);
-    if (selectedOrderDetails && cleanOrderId(selectedOrderDetails.order_id) === targetIdStr) setSelectedOrderDetails({ ...selectedOrderDetails, tracking_number: newTrackingNumber });
+    const id = cleanOrderId(orderId);
+    setOrders(orders.map((order) => (cleanOrderId(order.order_id) === id ? { ...order, tracking_number: newTrackingNumber } : order)));
+    if (selectedOrderDetails && cleanOrderId(selectedOrderDetails.order_id) === id) setSelectedOrderDetails({ ...selectedOrderDetails, tracking_number: newTrackingNumber });
   };
   const handleCreateOrder = (e) => {
     e.preventDefault();
     if (!newOrderForm.order_id || !newOrderForm.total_amount) return;
-    const createdOrder = {
+    setOrders([{
       order_id: newOrderForm.order_id, user_name: newOrderForm.user_name || "Guest Customer", user_email: newOrderForm.user_email || "N/A",
       total_amount: Number(newOrderForm.total_amount), tracking_number: newOrderForm.tracking_number || "", status: "PENDING", payment_method: "COD",
       created_at: new Date().toISOString(), shipping_address: "Vijayawada, India", items: [{ title: newOrderForm.item_title || "Standard Item", qty: Number(newOrderForm.qty) || 1, price: newOrderForm.item_price || newOrderForm.total_amount }],
       cancel_reason: null, delivery_rating: null, delivery_feedback: null,
-    };
-    setOrders([createdOrder, ...orders]);
+    }, ...orders]);
     setNewOrderForm({ order_id: "", user_name: "", user_email: "", total_amount: "", tracking_number: "", item_title: "", item_price: "", qty: 1 });
     setShowAddOrderModal(false);
   };
 
   const handleWholesaleStatusChange = (id, newStatus) => {
-    const updated = wholesaleRequests.map((sub) => sub.id === id ? { ...sub, status: newStatus } : sub);
+    const updated = wholesaleRequests.map((sub) => (sub.id === id ? { ...sub, status: newStatus } : sub));
     setWholesaleRequests(updated); localStorage.setItem("jcs_wholesale_submissions", JSON.stringify(updated));
   };
   const getProductImages = (product) => {
     const rawImages = Array.isArray(product?.images) ? product.images : [];
     const fallback = product?.image ? [product.image] : [];
     const variantImages = Array.isArray(product?.variants?.images) ? product.variants.images : [];
-    return Array.from(new Set([...rawImages, ...variantImages, ...fallback].filter(Boolean).map((image) => String(image).trim()).filter(Boolean)));
+    return Array.from(new Set([...rawImages, ...variantImages, ...fallback].filter(Boolean).map((i) => String(i).trim()).filter(Boolean)));
   };
   const handleApproveProduct = async (id) => {
     try { await api.put(`/products/admin/${encodeURIComponent(id)}/approve`); await loadData(); alert("Product approved successfully."); } catch (err) { alert(err.response?.data?.message || "Failed to approve product."); }
@@ -359,593 +482,443 @@ export default function Admin() {
   };
 
   /* ---------------- FILTERS ---------------- */
-  const filteredUsers = users.filter((u) => (u.name || u.username || "").toLowerCase().includes(searchTerm.toLowerCase()) || (u.email || "").toLowerCase().includes(searchTerm.toLowerCase()));
-  const filteredMerchants = merchants.filter((m) => (m.store_name || m.name || "").toLowerCase().includes(searchTerm.toLowerCase()) || (m.email || "").toLowerCase().includes(searchTerm.toLowerCase()));
-  const filteredDelivery = deliveryPartners.filter((d) => (d.name || "").toLowerCase().includes(searchTerm.toLowerCase()) || (d.email || "").toLowerCase().includes(searchTerm.toLowerCase()) || (d.city || "").toLowerCase().includes(searchTerm.toLowerCase()));
-  const approvalProducts = products.filter((p) => String(p.approvalStatus || "APPROVED").toUpperCase() === approvalFilter || approvalFilter === "ALL");
-  const pendingProducts = products.filter((p) => String(p.approvalStatus || "APPROVED").toUpperCase() === "PENDING");
-  const approvedProducts = products.filter((p) => String(p.approvalStatus || "APPROVED").toUpperCase() === "APPROVED");
-  const rejectedProducts = products.filter((p) => String(p.approvalStatus || "APPROVED").toUpperCase() === "REJECTED");
-  const filteredProducts = approvalProducts.filter((p) => (p.title || p.name || "").toLowerCase().includes(searchTerm.toLowerCase()));
-  const filteredOrders = orders.filter((o) => String(o.order_id).toLowerCase().includes(searchTerm.toLowerCase()) || (o.user_name || "").toLowerCase().includes(searchTerm.toLowerCase()) || (o.user_email || "").toLowerCase().includes(searchTerm.toLowerCase())).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  const filteredWholesale = wholesaleRequests.filter((w) => (w.productName || "").toLowerCase().includes(searchTerm.toLowerCase()) || (w.userEmail || "").toLowerCase().includes(searchTerm.toLowerCase()));
+  const q = searchTerm.toLowerCase();
+  const has = (...vals) => vals.some((v) => String(v || "").toLowerCase().includes(q));
+  const prodStatus = (p) => String(p.approvalStatus || "APPROVED").toUpperCase();
+  const filteredUsers = users.filter((u) => has(u.name, u.username, u.email));
+  const filteredMerchants = merchants.filter((m) => has(m.store_name, m.name, m.email));
+  const filteredDelivery = deliveryPartners.filter((d) => has(d.name, d.email, d.city));
+  const countBy = (s) => products.filter((p) => prodStatus(p) === s).length;
+  const filteredProducts = products.filter((p) => (approvalFilter === "ALL" || prodStatus(p) === approvalFilter) && has(p.title, p.name));
+  const filteredOrders = orders.filter((o) => has(o.order_id, o.user_name, o.user_email)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const filteredWholesale = wholesaleRequests.filter((w) => has(w.productName, w.userEmail));
+  const inWarehouse = orders.filter((o) => ["PENDING", "PAID", "PROCESSING"].includes(String(o.status).toUpperCase()));
+  const dispatched = orders.filter((o) => ["SHIPPED", "HUB_1", "HUB_2", "HUB_3", "HUB_4"].includes(String(o.status).toUpperCase()));
 
-  const getStatusBadgeStyle = (status) => {
-    const st = String(status || "").toUpperCase();
-    if (st === "DELIVERED" || st === "COMPLETED") return { background: "#d1fae5", color: "#065f46" };
-    if (st === "SHIPPED") return { background: "#e0f2fe", color: "#0369a1" };
-    if (st === "PROCESSING") return { background: "#fef3c7", color: "#92400e" };
-    if (st === "CANCELLED") return { background: "#fee2e2", color: "#991b1b" };
-    return { background: "#fef3c7", color: "#92400e" };
-  };
-  const avgRating = (() => { const rated = orders.filter((o) => o.delivery_rating != null); if (!rated.length) return null; return (rated.reduce((s, o) => s + Number(o.delivery_rating), 0) / rated.length).toFixed(1); })();
+  const kpis = [
+    ["users", "Total Users", users.length, Users, "#2874f0", "#e8f0fe"],
+    ["merchants", "Total Merchants", merchants.length, Store, "#388e3c", "#e6f4ea"],
+    ["delivery_partners", "Delivery Agents", deliveryPartners.length, Truck, "#e68a00", "#fff4e0"],
+    ["orders", "System Orders", orders.length, ShoppingBag, "#7b1fa2", "#f3e5f5"],
+  ];
+
+  const so = selectedOrderDetails;
 
   return (
-    <div style={{ display: "flex", height: "100vh", background: "#f8fafc", fontFamily: "'Inter', sans-serif", overflow: "hidden" }}>
-      <style>{printStyles}</style>
+    <div className="adm">
+      <style>{styles}</style>
 
-      {/* ============ RESPONSIVE SIDEBAR ============ */}
-      {isMobile && isMobileMenuOpen && (
-        <div 
-          onClick={() => setIsMobileMenuOpen(false)}
-          style={{ position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.5)", zIndex: 999, backdropFilter: "blur(2px)" }} 
-        />
-      )}
+      <div className={`a-overlay no-print${isMobileMenuOpen ? " open" : ""}`} onClick={() => setIsMobileMenuOpen(false)} />
 
-      <div 
-        className="no-print" 
-        style={{ 
-          width: "280px", 
-          background: "#ffffff", 
-          borderRight: "1px solid #e2e8f0", 
-          display: "flex", 
-          flexDirection: "column", 
-          boxSizing: "border-box", 
-          height: "100%",
-          position: isMobile ? "fixed" : "relative",
-          left: isMobile ? (isMobileMenuOpen ? "0" : "-100%") : "0",
-          top: 0,
-          zIndex: 1000,
-          transition: "left 0.3s ease-in-out",
-          boxShadow: isMobile && isMobileMenuOpen ? "4px 0 24px rgba(0,0,0,0.1)" : "none"
-        }}
-      >
-        
-        <div style={{ padding: "24px", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
-          <div style={{ background: "#064e3b", color: "#fff", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "16px", letterSpacing: "1px" }}>JG</div>
-          <div>
-            <div style={{ fontSize: "15px", fontWeight: "700", color: "#0f172a", lineHeight: 1.2 }}>Admin Console</div>
-            <div style={{ fontSize: "10px", fontWeight: "600", color: "#64748b", marginTop: "2px", textTransform: "uppercase" }}>JCS Global</div>
-          </div>
-          <div style={{ marginLeft: "auto", background: "#ecfdf5", color: "#047857", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "700" }}>PROD</div>
+      {/* ============ SIDEBAR ============ */}
+      <aside className={`a-side no-print${isMobileMenuOpen ? " open" : ""}${sidebarOpen ? "" : " closed"}`}>
+        <div className="a-brand">
+          <div className="a-logo">JG</div>
+          <div><b>Seller Hub</b><small>JCS Global Admin</small></div>
+          <button className="a-x" onClick={toggleSidebar} aria-label="Close menu" title="Close menu"><X size={18} /></button>
         </div>
-
-        <div style={{ flex: 1, overflowY: "auto", padding: "20px 12px" }}>
-          
-          <div style={{ marginBottom: "24px" }}>
-            <div style={{ fontSize: "11px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "1px", padding: "0 12px", marginBottom: "8px" }}>Operations</div>
-            <button onClick={() => handleTabChange("orders")} style={{ width: "100%", display: "flex", alignItems: "center", gap: "12px", padding: "10px 12px", borderRadius: "8px", border: "none", background: activeTab === "orders" ? "#f1f5f9" : "transparent", color: activeTab === "orders" ? "#0f172a" : "#475569", cursor: "pointer", fontSize: "14px", fontWeight: activeTab === "orders" ? "600" : "500", textAlign: "left", marginBottom: "2px" }}>
-              <ShoppingBag size={18} /> Live Orders Board
-              <span style={{ marginLeft: "auto", background: "#ccfbf1", color: "#0f766e", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "700" }}>LIVE</span>
-            </button>
-            <button onClick={() => handleTabChange("products")} style={{ width: "100%", display: "flex", alignItems: "center", gap: "12px", padding: "10px 12px", borderRadius: "8px", border: "none", background: activeTab === "products" ? "#f1f5f9" : "transparent", color: activeTab === "products" ? "#0f172a" : "#475569", cursor: "pointer", fontSize: "14px", fontWeight: activeTab === "products" ? "600" : "500", textAlign: "left", marginBottom: "2px" }}>
-              <Package size={18} /> Products Catalog
-            </button>
-          </div>
-
-          <div style={{ marginBottom: "24px" }}>
-            <div style={{ fontSize: "11px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "1px", padding: "0 12px", marginBottom: "8px" }}>Logistics & Fleet</div>
-            
-            <button onClick={() => handleTabChange("delivery_partners")} style={{ width: "100%", display: "flex", alignItems: "center", gap: "12px", padding: "10px 12px", borderRadius: "8px", border: "none", background: activeTab === "delivery_partners" ? "#f1f5f9" : "transparent", color: activeTab === "delivery_partners" ? "#0f172a" : "#475569", cursor: "pointer", fontSize: "14px", fontWeight: activeTab === "delivery_partners" ? "600" : "500", textAlign: "left", marginBottom: "2px" }}>
-              <Truck size={18} /> Delivery Partners
-            </button>
-            
-            <button onClick={() => handleTabChange("warehouse")} style={{ width: "100%", display: "flex", alignItems: "center", gap: "12px", padding: "10px 12px", borderRadius: "8px", border: "none", background: activeTab === "warehouse" ? "#f1f5f9" : "transparent", color: activeTab === "warehouse" ? "#0f172a" : "#475569", cursor: "pointer", fontSize: "14px", fontWeight: activeTab === "warehouse" ? "600" : "500", textAlign: "left", marginBottom: "2px" }}>
-              <Warehouse size={18} /> Warehouse & Dispatch
-            </button>
-
-            <button onClick={() => handleTabChange("users")} style={{ width: "100%", display: "flex", alignItems: "center", gap: "12px", padding: "10px 12px", borderRadius: "8px", border: "none", background: activeTab === "users" ? "#f1f5f9" : "transparent", color: activeTab === "users" ? "#0f172a" : "#475569", cursor: "pointer", fontSize: "14px", fontWeight: activeTab === "users" ? "600" : "500", textAlign: "left", marginBottom: "2px" }}>
-              <Users size={18} /> Customers
-            </button>
-            <button onClick={() => handleTabChange("merchants")} style={{ width: "100%", display: "flex", alignItems: "center", gap: "12px", padding: "10px 12px", borderRadius: "8px", border: "none", background: activeTab === "merchants" ? "#f1f5f9" : "transparent", color: activeTab === "merchants" ? "#0f172a" : "#475569", cursor: "pointer", fontSize: "14px", fontWeight: activeTab === "merchants" ? "600" : "500", textAlign: "left", marginBottom: "2px" }}>
-              <Bike size={18} /> Merchants
-            </button>
-          </div>
-
-          <div>
-            <div style={{ fontSize: "11px", fontWeight: "700", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "1px", padding: "0 12px", marginBottom: "8px" }}>Procurement</div>
-            <button onClick={() => handleTabChange("wholesale")} style={{ width: "100%", display: "flex", alignItems: "center", gap: "12px", padding: "10px 12px", borderRadius: "8px", border: "none", background: activeTab === "wholesale" ? "#f1f5f9" : "transparent", color: activeTab === "wholesale" ? "#0f172a" : "#475569", cursor: "pointer", fontSize: "14px", fontWeight: activeTab === "wholesale" ? "600" : "500", textAlign: "left" }}>
-              <IndianRupee size={18} /> Wholesale Requests
-            </button>
-          </div>
-
+        <nav className="a-navwrap">
+          {NAV.map((g) => (
+            <div key={g.group}>
+              <div className="a-group">{g.group}</div>
+              {g.items.map(([key, label, Icon, live]) => (
+                <button key={key} className={`a-nav${activeTab === key ? " on" : ""}`} onClick={() => handleTabChange(key)}>
+                  <Icon size={18} /> {label}{live && <span className="a-live">LIVE</span>}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="a-sidefoot">
+          <button className="a-btn" style={{ width: "100%", justifyContent: "center" }} onClick={() => navigate("/")}><LogOut size={15} /> Back to Store</button>
         </div>
+      </aside>
 
-        <div style={{ padding: "16px", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-          <button onClick={() => navigate("/")} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: "#f8fafc", color: "#475569", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>
-            &larr; Back to Store
-          </button>
-        </div>
-      </div>
-
-      {/* ============ MAIN CONTENT ============ */}
-      <div className="no-print" style={{ flex: 1, display: "flex", flexDirection: "column", height: "100%", overflow: "hidden", width: "100%" }}>
-        
-        {/* Header */}
-        <div style={{ background: "#0f172a", padding: isMobile ? "16px" : "16px 32px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e2e8f0", flexShrink: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            {isMobile && (
-              <button onClick={() => setIsMobileMenuOpen(true)} style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center" }}>
-                <Menu size={24} />
-              </button>
-            )}
-            <div style={{ fontSize: "15px", fontWeight: "600", color: "#ffffff" }}>Admin Control Panel</div>
+      {/* ============ MAIN ============ */}
+      <div className="a-main no-print">
+        <header className="a-top">
+          <div className="l">
+            <button className="a-burger" onClick={toggleSidebar} aria-label="Toggle menu" title="Menu"><Menu size={22} /></button>
+            Admin Control Panel
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            {!isMobile && <span style={{ fontSize: "13px", color: "#cbd5e1" }}>Home / Dashboard</span>}
-            <span style={{ fontSize: "13px", background: "#1e293b", padding: "6px 12px", borderRadius: "6px", fontWeight: "600", color: "#ffffff", whiteSpace: "nowrap" }}>Role: Administrator</span>
-          </div>
-        </div>
+          <span className="a-role">Role: Administrator</span>
+        </header>
 
-        {/* Scrollable Content Area */}
-        <div style={{ padding: isMobile ? "16px" : "32px", boxSizing: "border-box", flex: 1, overflowY: "auto" }}>
-          
-          <div style={{ marginBottom: "24px" }}>
-            <h1 style={{ fontSize: isMobile ? "22px" : "28px", fontWeight: "800", color: "#0f172a", margin: "0 0 8px 0", letterSpacing: "-0.5px" }}>
-              {activeTab === "orders" ? "Live Orders" : 
-               activeTab === "delivery_partners" ? "Delivery Partners" :
-               activeTab === "warehouse" ? "Warehouse & Dispatch" :
-               activeTab === "users" ? "Customers" : 
-               activeTab === "merchants" ? "Merchants" :
-               activeTab === "products" ? "Products Catalog" : "Dashboard"}
-            </h1>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "15px" }}>
-              {activeTab === "delivery_partners" ? "Manage registered delivery agents and their assigned cities." : 
-               activeTab === "warehouse" ? "Track dispatch batches and warehouse operations." :
-               "Manage farmers, products, and track daily operations."}
-            </p>
+        <main className="a-body">
+          <h1 className="a-h1">{TITLES[activeTab] || "Dashboard"}</h1>
+          <p className="a-sub">{SUBS[activeTab] || "Manage merchants, products, and track daily operations."}</p>
+
+          <div className="a-kpis">
+            {kpis.map(([tab, label, value, Icon, c, bg]) => (
+              <div key={tab} className="a-kpi" style={{ "--c": c, "--bg-c": bg }} onClick={() => handleTabChange(tab)}>
+                <i><Icon size={20} /></i><div><span>{label}</span><strong>{value}</strong></div>
+              </div>
+            ))}
           </div>
 
-          {/* Colored KPI Boxes */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "16px", marginBottom: "32px" }}>
-            
-            <div onClick={() => handleTabChange("users")} style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: "12px", padding: "20px", cursor: "pointer", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-              <div style={{ fontSize: "12px", color: "#1e40af", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Total Users</div>
-              <div style={{ fontSize: "28px", fontWeight: "800", color: "#1e3a8a" }}>{users.length}</div>
-            </div>
+          {error && <div className="a-err">{error}</div>}
 
-            <div onClick={() => handleTabChange("merchants")} style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: "12px", padding: "20px", cursor: "pointer", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-              <div style={{ fontSize: "12px", color: "#047857", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Total Merchants</div>
-              <div style={{ fontSize: "28px", fontWeight: "800", color: "#064e3b" }}>{merchants.length}</div>
-            </div>
-
-            <div onClick={() => handleTabChange("delivery_partners")} style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "12px", padding: "20px", cursor: "pointer", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-              <div style={{ fontSize: "12px", color: "#b45309", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Delivery Agents</div>
-              <div style={{ fontSize: "28px", fontWeight: "800", color: "#78350f" }}>{deliveryPartners.length}</div>
-            </div>
-
-            <div onClick={() => handleTabChange("orders")} style={{ background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: "12px", padding: "20px", cursor: "pointer", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-              <div style={{ fontSize: "12px", color: "#6d28d9", fontWeight: "700", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>System Orders</div>
-              <div style={{ fontSize: "28px", fontWeight: "800", color: "#4c1d95" }}>{orders.length}</div>
-            </div>
-
-          </div>
-
-          {error && <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#991b1b", padding: "12px 20px", borderRadius: "8px", marginBottom: "20px", fontSize: "14px" }}>{error}</div>}
-
-          {/* ================= DELIVERY PARTNERS TAB ================= */}
+          {/* ===== DELIVERY PARTNERS ===== */}
           {activeTab === "delivery_partners" && (
-            <div>
-              <div style={{ marginBottom: "20px" }}>
-                <input type="text" placeholder="Search by name, email, or city..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", maxWidth: "350px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px" }} />
-              </div>
-              {filteredDelivery.length === 0 ? (
-                <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No delivery partners found.</div>
-              ) : (
-                <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "600px" }}>
-                    <thead>
-                      <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
-                        <th style={{ padding: "12px 16px" }}>Agent Name</th>
-                        <th style={{ padding: "12px 16px" }}>Email</th>
-                        <th style={{ padding: "12px 16px" }}>Assigned City</th>
-                        <th style={{ padding: "12px 16px" }}>Delivered (City)</th>
-                        <th style={{ padding: "12px 16px" }}>Status</th>
-                        <th style={{ padding: "12px 16px", textAlign: "right" }}>Actions</th>
+            <>
+              <div className="a-bar"><SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search by name, email, or city" /></div>
+              {filteredDelivery.length === 0 ? <Empty>No delivery partners found.</Empty> : (
+                <div className="a-tw"><table className="a-t" style={{ minWidth: 700 }}>
+                  <thead><tr><th>Agent name</th><th>Email</th><th>Assigned city</th><th>Delivered (city)</th><th>Status</th><th className="r">Actions</th></tr></thead>
+                  <tbody>{filteredDelivery.map((d, i) => {
+                    const deliveredInCity = orders.filter((o) => String(o.status).toUpperCase() === "DELIVERED" && (String(o.shipping_address).toLowerCase().includes(String(d.city || "").toLowerCase()) || String(d.city || "") === "Unassigned")).length;
+                    return (
+                      <tr key={i}>
+                        <td className="a-strong">{d.name || "Agent"}</td><td className="a-mut">{d.email}</td>
+                        <td><span className="a-pill blue"><MapPin size={12} /> {d.city || "Unassigned"}</span></td>
+                        <td><span className="a-pill green"><CheckCircle size={12} /> {deliveredInCity} delivered</span></td>
+                        <td><span className="a-pill green">Active</span></td>
+                        <td className="r"><button className="a-btn d" onClick={() => handleDelete(d.id || d.email, "delivery")}>Remove</button></td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {filteredDelivery.map((d, i) => {
-                        const deliveredInCity = orders.filter(o => 
-                          String(o.status).toUpperCase() === "DELIVERED" && 
-                          (String(o.shipping_address).toLowerCase().includes(String(d.city || "").toLowerCase()) || String(d.city || "") === "Unassigned")
-                        ).length;
-
-                        return (
-                          <tr key={i} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                            <td style={{ padding: "12px 16px", fontWeight: "600", color: "#1e293b" }}>{d.name || "Agent"}</td>
-                            <td style={{ padding: "12px 16px", color: "#64748b" }}>{d.email}</td>
-                            <td style={{ padding: "12px 16px" }}>
-                              <span style={{ background: "#e0f2fe", color: "#0369a1", padding: "4px 10px", borderRadius: "20px", fontSize: "12px", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                                <MapPin size={12} /> {d.city || "Unassigned"}
-                              </span>
-                            </td>
-                            <td style={{ padding: "12px 16px" }}>
-                              <span style={{ background: "#f0fdf4", color: "#166534", padding: "4px 10px", borderRadius: "20px", fontSize: "12px", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                                <CheckCircle size={12} /> {deliveredInCity} Delivered
-                              </span>
-                            </td>
-                            <td style={{ padding: "12px 16px" }}>
-                              <span style={{ background: "#dcfce7", color: "#166534", padding: "4px 10px", borderRadius: "20px", fontSize: "12px", fontWeight: "600" }}>Active</span>
-                            </td>
-                            <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                              <button onClick={() => handleDelete(d.id || d.email, "delivery")} style={{ background: "#fee2e2", color: "#991b1b", border: "none", padding: "5px 10px", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>Remove</button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                    );
+                  })}</tbody>
+                </table></div>
               )}
-            </div>
+            </>
           )}
 
-          {/* ================= WAREHOUSE & DISPATCH TAB ================= */}
+          {/* ===== WAREHOUSE ===== */}
           {activeTab === "warehouse" && (
-            <div>
-              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
-                <div style={{ background: "#fff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-                  <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: "700", color: "#0f172a" }}>In Warehouse (Packing)</h3>
-                  <div style={{ fontSize: "36px", fontWeight: "bold", color: "#92400e" }}>
-                    {orders.filter(o => ["PENDING", "PAID", "PROCESSING"].includes(String(o.status).toUpperCase())).length}
-                  </div>
-                  <div style={{ fontSize: "14px", color: "#64748b", marginTop: "8px" }}>Orders currently being packed and processed.</div>
+            <>
+              <div className="a-kpis" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))" }}>
+                <div className="a-card" style={{ borderTop: "3px solid var(--orange)", margin: 0 }}>
+                  <h3>In warehouse (packing)</h3><div style={{ fontSize: 34, fontWeight: 600, color: "var(--amber)" }}>{inWarehouse.length}</div>
+                  <div className="a-mut">Orders currently being packed and processed.</div>
                 </div>
-                <div style={{ background: "#fff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-                  <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: "700", color: "#0f172a" }}>Dispatch Batches (Shipped)</h3>
-                  <div style={{ fontSize: "36px", fontWeight: "bold", color: "#0369a1" }}>
-                    {orders.filter(o => ["SHIPPED", "HUB_1", "HUB_2", "HUB_3", "HUB_4"].includes(String(o.status).toUpperCase())).length}
-                  </div>
-                  <div style={{ fontSize: "14px", color: "#64748b", marginTop: "8px" }}>Orders that have left the warehouse and are with couriers.</div>
+                <div className="a-card" style={{ borderTop: "3px solid var(--blue)", margin: 0 }}>
+                  <h3>Dispatch batches (shipped)</h3><div style={{ fontSize: 34, fontWeight: 600, color: "var(--blue)" }}>{dispatched.length}</div>
+                  <div className="a-mut">Orders that have left the warehouse and are with couriers.</div>
                 </div>
               </div>
-
-              <h3 style={{ margin: "0 0 16px 0", fontSize: "18px", fontWeight: "700", color: "#0f172a" }}>Orders in Warehouse</h3>
-              <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "600px" }}>
-                  <thead>
-                    <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
-                      <th style={{ padding: "12px 16px" }}>Order ID</th>
-                      <th style={{ padding: "12px 16px" }}>Customer</th>
-                      <th style={{ padding: "12px 16px" }}>City</th>
-                      <th style={{ padding: "12px 16px" }}>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {orders.filter(o => ["PENDING", "PAID", "PROCESSING"].includes(String(o.status).toUpperCase())).slice(0, 10).map((o, i) => (
-                      <tr key={i} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontWeight: "600", color: "#2563eb" }}>{o.order_id}</td>
-                        <td style={{ padding: "12px 16px", color: "#1e293b" }}>{o.user_name}</td>
-                        <td style={{ padding: "12px 16px", color: "#64748b" }}>{o.shipping_address}</td>
-                        <td style={{ padding: "12px 16px" }}>
-                          <span style={{ ...getStatusBadgeStyle(o.status), padding: "4px 10px", borderRadius: "20px", fontSize: "12px", fontWeight: "600" }}>{o.status}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+              <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Orders in warehouse</h3>
+              {inWarehouse.length === 0 ? <Empty>No orders are waiting in the warehouse.</Empty> : (
+                <div className="a-tw"><table className="a-t" style={{ minWidth: 600 }}>
+                  <thead><tr><th>Order ID</th><th>Customer</th><th>City</th><th>Status</th></tr></thead>
+                  <tbody>{inWarehouse.slice(0, 10).map((o, i) => (
+                    <tr key={i}><td className="a-strong" style={{ color: "var(--blue)" }}>{o.order_id}</td><td>{o.user_name}</td><td className="a-mut">{o.shipping_address}</td>
+                      <td><span className={`a-pill ${pillClass(o.status)}`}>{stopLabel(o.status)}</span></td></tr>
+                  ))}</tbody>
+                </table></div>
+              )}
+            </>
           )}
 
-          {/* ================= USERS TAB ================= */}
+          {/* ===== USERS ===== */}
           {activeTab === "users" && (
-             <div>
-               <div style={{ marginBottom: "20px" }}><input type="text" placeholder="Search users..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", maxWidth: "350px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px" }} /></div>
-               {filteredUsers.length === 0 ? <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No users found.</div> : (
-                 <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
-                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "500px" }}>
-                     <thead><tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}><th style={{ padding: "12px 16px" }}>Name</th><th style={{ padding: "12px 16px" }}>Email</th><th style={{ padding: "12px 16px" }}>Role</th><th style={{ padding: "12px 16px", textAlign: "right" }}>Actions</th></tr></thead>
-                     <tbody>{filteredUsers.map((u, i) => (<tr key={i} style={{ borderBottom: "1px solid #f1f5f9" }}><td style={{ padding: "12px 16px", fontWeight: "600", color: "#1e293b" }}>{u.name || u.username || "User"}</td><td style={{ padding: "12px 16px", color: "#64748b" }}>{u.email}</td><td style={{ padding: "12px 16px" }}><span style={{ background: "#eff6ff", color: "#1d4ed8", padding: "2px 8px", borderRadius: "4px", fontSize: "12px", fontWeight: "600" }}>{u.role || "buyer"}</span></td><td style={{ padding: "12px 16px", textAlign: "right", display: "flex", gap: "8px", justifyContent: "flex-end" }}><button onClick={() => handleOpenEdit(u)} style={{ background: "#e2e8f0", border: "none", padding: "5px 10px", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>Edit</button><button onClick={() => handleDelete(u.id || u.email, "user")} style={{ background: "#fee2e2", color: "#991b1b", border: "none", padding: "5px 10px", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>Delete</button></td></tr>))}</tbody>
-                   </table>
-                 </div>
-               )}
-             </div>
+            <>
+              <div className="a-bar"><SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search customers" /></div>
+              {filteredUsers.length === 0 ? <Empty>No users found.</Empty> : (
+                <div className="a-tw"><table className="a-t" style={{ minWidth: 500 }}>
+                  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th className="r">Actions</th></tr></thead>
+                  <tbody>{filteredUsers.map((u, i) => (
+                    <tr key={i}><td className="a-strong">{u.name || u.username || "User"}</td><td className="a-mut">{u.email}</td>
+                      <td><span className="a-pill blue">{u.role || "buyer"}</span></td>
+                      <td className="r"><button className="a-btn" onClick={() => handleOpenEdit(u)}>Edit</button><button className="a-btn d" onClick={() => handleDelete(u.id || u.email, "user")}>Delete</button></td></tr>
+                  ))}</tbody>
+                </table></div>
+              )}
+            </>
           )}
 
-          {/* ================= MERCHANTS TAB ================= */}
+          {/* ===== MERCHANTS ===== */}
           {activeTab === "merchants" && (
-             <div>
-               <div style={{ marginBottom: "20px" }}><input type="text" placeholder="Search merchants..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", maxWidth: "350px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px" }} /></div>
-               {filteredMerchants.length === 0 ? <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No merchants found.</div> : (
-                 <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
-                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "400px" }}>
-                     <thead><tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}><th style={{ padding: "12px 16px" }}>Store Name</th><th style={{ padding: "12px 16px" }}>Email</th><th style={{ padding: "12px 16px", textAlign: "right" }}>Actions</th></tr></thead>
-                     <tbody>{filteredMerchants.map((m, i) => (<tr key={i} style={{ borderBottom: "1px solid #f1f5f9" }}><td style={{ padding: "12px 16px", fontWeight: "600", color: "#1e293b" }}>{m.store_name || m.name || "Merchant Store"}</td><td style={{ padding: "12px 16px", color: "#64748b" }}>{m.email}</td><td style={{ padding: "12px 16px", textAlign: "right", display: "flex", gap: "8px", justifyContent: "flex-end" }}><button onClick={() => handleOpenEdit(m)} style={{ background: "#e2e8f0", border: "none", padding: "5px 10px", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>Edit</button><button onClick={() => handleDelete(m.id || m.email, "merchant")} style={{ background: "#fee2e2", color: "#991b1b", border: "none", padding: "5px 10px", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>Delete</button></td></tr>))}</tbody>
-                   </table>
-                 </div>
-               )}
-             </div>
+            <>
+              <div className="a-bar"><SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search merchants" /></div>
+              {filteredMerchants.length === 0 ? <Empty>No merchants found.</Empty> : (
+                <div className="a-tw"><table className="a-t" style={{ minWidth: 420 }}>
+                  <thead><tr><th>Store name</th><th>Email</th><th className="r">Actions</th></tr></thead>
+                  <tbody>{filteredMerchants.map((m, i) => (
+                    <tr key={i}><td className="a-strong">{m.store_name || m.name || "Merchant Store"}</td><td className="a-mut">{m.email}</td>
+                      <td className="r"><button className="a-btn" onClick={() => handleOpenEdit(m)}>Edit</button><button className="a-btn d" onClick={() => handleDelete(m.id || m.email, "merchant")}>Delete</button></td></tr>
+                  ))}</tbody>
+                </table></div>
+              )}
+            </>
           )}
 
-          {/* ================= PRODUCTS TAB ================= */}
+          {/* ===== PRODUCTS ===== */}
           {activeTab === "products" && (
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "15px", flexWrap: "wrap", marginBottom: "20px" }}>
-                <input type="text" placeholder="Search products..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", maxWidth: "350px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px" }} />
-              </div>
-              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "20px" }}>
-                {[["ALL", `All Products (${products.length})`], ["PENDING", `Pending (${pendingProducts.length})`], ["APPROVED", `Approved (${approvedProducts.length})`], ["REJECTED", `Rejected (${rejectedProducts.length})`]].map(([value, label]) => (
-                  <button key={value} type="button" onClick={() => setApprovalFilter(value)} style={{ padding: "9px 14px", borderRadius: "8px", border: approvalFilter === value ? "1px solid #2563eb" : "1px solid #cbd5e1", background: approvalFilter === value ? "#2563eb" : "#fff", color: approvalFilter === value ? "#fff" : "#475569", cursor: "pointer", fontSize: "13px", fontWeight: "600" }}>{label}</button>
+            <>
+              <div className="a-bar"><SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search products" /></div>
+              <div className="a-tabs">
+                {[["ALL", `All (${products.length})`], ["PENDING", `Pending (${countBy("PENDING")})`], ["APPROVED", `Approved (${countBy("APPROVED")})`], ["REJECTED", `Rejected (${countBy("REJECTED")})`]].map(([v, label]) => (
+                  <button key={v} type="button" className={approvalFilter === v ? "on" : ""} onClick={() => setApprovalFilter(v)}>{label}</button>
                 ))}
               </div>
-              {filteredProducts.length === 0 ? <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No products found.</div> : (
-                <div style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px", minWidth: "800px" }}>
-                    <thead><tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}><th style={{ padding: "12px 16px" }}>Image</th><th style={{ padding: "12px 16px" }}>Product</th><th style={{ padding: "12px 16px" }}>Merchant</th><th style={{ padding: "12px 16px" }}>Price</th><th style={{ padding: "12px 16px" }}>Stock</th><th style={{ padding: "12px 16px" }}>Status</th><th style={{ padding: "12px 16px", textAlign: "right" }}>Actions</th></tr></thead>
-                    <tbody>
-                      {filteredProducts.map((p, i) => {
-                        const status = String(p.approvalStatus || "APPROVED").toUpperCase();
-                        const images = getProductImages(p);
-                        const merchant = p.merchant?.store_name || p.merchant?.name || p.merchantName || p.store_name || p.createdBy || "-";
-                        const statusStyle = status === "PENDING" ? { background: "#fef3c7", color: "#92400e" } : status === "REJECTED" ? { background: "#fee2e2", color: "#991b1b" } : { background: "#dcfce7", color: "#166534" };
-                        return (
-                          <tr key={p.id || p._id || i} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                            <td style={{ padding: "10px 16px" }}>{images.length > 0 ? (<div style={{ width: "58px", height: "58px", borderRadius: "8px", overflow: "hidden", border: "1px solid #e2e8f0", background: "#f8fafc" }}><img src={images[0]} alt={p.title} style={{ width: "100%", height: "100%", objectFit: "contain" }} /></div>) : (<div style={{ width: "58px", height: "58px", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center", background: "#f1f5f9", color: "#94a3b8", fontSize: "11px" }}>No image</div>)}</td>
-                            <td style={{ padding: "12px 16px" }}><div style={{ fontWeight: "700", color: "#1e293b" }}>{p.title || p.name || "Product"}</div><div style={{ fontSize: "12px", color: "#64748b", marginTop: "3px" }}>{p.brand || "-"}</div></td>
-                            <td style={{ padding: "12px 16px", color: "#475569" }}>{merchant}</td>
-                            <td style={{ padding: "12px 16px", color: "#059669", fontWeight: "bold" }}>₹{p.price ?? "-"}</td>
-                            <td style={{ padding: "12px 16px", color: "#64748b" }}>{p.stock ?? 0}</td>
-                            <td style={{ padding: "12px 16px" }}><span style={{ ...statusStyle, padding: "5px 10px", borderRadius: "999px", fontSize: "12px", fontWeight: "700" }}>{status}</span></td>
-                            <td style={{ padding: "12px 16px", textAlign: "right", whiteSpace: "nowrap" }}>
-                              <button type="button" onClick={() => setSelectedProductDetails(p)} style={{ background: "#2563eb", color: "#fff", border: "none", padding: "7px 11px", borderRadius: "5px", cursor: "pointer", fontSize: "12px", fontWeight: "600", marginRight: "7px" }}>View</button>
-                              <button type="button" onClick={() => handleOpenEdit(p)} style={{ background: "#e2e8f0", border: "none", padding: "7px 11px", borderRadius: "5px", cursor: "pointer", fontSize: "12px", marginRight: "7px" }}>Edit</button>
-                              <button type="button" onClick={() => handleDelete(p.id || p._id, "product")} style={{ background: "#fee2e2", color: "#991b1b", border: "none", padding: "7px 11px", borderRadius: "5px", cursor: "pointer", fontSize: "12px" }}>Delete</button>
-                              {status === "PENDING" && (<><button type="button" onClick={() => handleApproveProduct(p.id || p._id)} style={{ background: "#dcfce7", color: "#166534", border: "none", padding: "7px 11px", borderRadius: "5px", cursor: "pointer", fontSize: "12px", marginLeft: "7px" }}>Approve</button><button type="button" onClick={() => handleRejectProduct(p.id || p._id)} style={{ background: "#fee2e2", color: "#991b1b", border: "none", padding: "7px 11px", borderRadius: "5px", cursor: "pointer", fontSize: "12px", marginLeft: "7px" }}>Reject</button></>)}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+              {filteredProducts.length === 0 ? <Empty>No products found.</Empty> : (
+                <div className="a-tw"><table className="a-t" style={{ minWidth: 900 }}>
+                  <thead><tr><th>Image</th><th>Product</th><th>Merchant</th><th>Price</th><th>Stock</th><th>Status</th><th className="r">Actions</th></tr></thead>
+                  <tbody>{filteredProducts.map((p, i) => {
+                    const status = prodStatus(p);
+                    const images = getProductImages(p);
+                    const merchant = p.merchant?.store_name || p.merchant?.name || p.merchantName || p.store_name || p.createdBy || "-";
+                    return (
+                      <tr key={p.id || p._id || i}>
+                        <td><div className="a-thumb">{images.length > 0 ? <img src={images[0]} alt={p.title} /> : "No image"}</div></td>
+                        <td><div className="a-strong">{p.title || p.name || "Product"}</div><div className="a-mut" style={{ fontSize: 12 }}>{p.brand || "-"}</div></td>
+                        <td>{merchant}</td><td className="a-price">₹{p.price ?? "-"}</td><td className="a-mut">{p.stock ?? 0}</td>
+                        <td><span className={`a-pill ${pillClass(status)}`}>{status}</span></td>
+                        <td className="r">
+                          <button type="button" className="a-btn p" onClick={() => setSelectedProductDetails(p)}>View</button>
+                          <button type="button" className="a-btn" onClick={() => handleOpenEdit(p)}>Edit</button>
+                          <button type="button" className="a-btn d" onClick={() => handleDelete(p.id || p._id, "product")}>Delete</button>
+                          {status === "PENDING" && <>
+                            <button type="button" className="a-btn g" onClick={() => handleApproveProduct(p.id || p._id)}>Approve</button>
+                            <button type="button" className="a-btn dd" onClick={() => handleRejectProduct(p.id || p._id)}>Reject</button>
+                          </>}
+                        </td>
+                      </tr>
+                    );
+                  })}</tbody>
+                </table></div>
               )}
-            </div>
+            </>
           )}
 
-          {/* ================= WHOLESALE TAB ================= */}
+          {/* ===== WHOLESALE ===== */}
           {activeTab === "wholesale" && (
-            <div>
-              <div style={{ marginBottom: "20px" }}><input type="text" placeholder="Search wholesale requests..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", maxWidth: "350px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px" }} /></div>
-              {filteredWholesale.length === 0 ? <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No wholesale requests found.</div> : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-                  {filteredWholesale.map((w, i) => (
-                    <div key={i} style={{ background: "#fff", borderRadius: "12px", border: "1px solid #e2e8f0", padding: "20px", display: "flex", flexDirection: isMobile ? "column" : "row", justifyContent: "space-between", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? "15px" : "0" }}>
-                      <div><div style={{ fontSize: "16px", fontWeight: "bold", color: "#1e293b" }}>{w.productName || "Wholesale Product"}</div><div style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>Email: {w.userEmail} | Qty: {w.quantity || 1}</div><div style={{ fontSize: "13px", color: "#475569", marginTop: "4px" }}>Notes: {w.notes || "None"}</div></div>
-                      <div style={{ display: "flex", gap: "10px", alignItems: "center", width: isMobile ? "100%" : "auto" }}>
-                        <select value={w.status || "Pending"} onChange={(e) => handleWholesaleStatusChange(w.id, e.target.value)} style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", flex: 1 }}>
-                          <option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option>
-                        </select>
-                      </div>
+            <>
+              <div className="a-bar"><SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search wholesale requests" /></div>
+              {filteredWholesale.length === 0 ? <Empty>No wholesale requests found.</Empty> : filteredWholesale.map((w, i) => (
+                <div key={i} className="a-card a-bar" style={{ marginBottom: 12 }}>
+                  <div>
+                    <div className="a-strong" style={{ fontSize: 16 }}>{w.productName || "Wholesale Product"}</div>
+                    <div className="a-mut" style={{ marginTop: 4 }}>{w.userEmail} · Qty {w.quantity || 1}</div>
+                    <div className="a-mut">Notes: {w.notes || "None"}</div>
+                  </div>
+                  <select className="a-sel" value={w.status || "Pending"} onChange={(e) => handleWholesaleStatusChange(w.id, e.target.value)}>
+                    <option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+              ))}
+            </>
+          )}
+
+          {/* ===== ORDER DETAILS ===== */}
+          {activeTab === "orders" && so && (
+            <>
+              <div className="a-bar">
+                <button className="a-link" onClick={() => setSelectedOrderDetails(null)}><ArrowLeft size={16} /> Back to orders</button>
+                <button className="a-btn" onClick={() => window.print()}><Printer size={15} /> Print invoice</button>
+              </div>
+              <div className="a-card">
+                <h2 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 600 }}>Order {jcsId(so.order_id)}</h2>
+                <div className="a-mut" style={{ marginBottom: 10 }}>Placed on {fmtDate(so.created_at)} · via {so.payment_method}</div>
+                <span className={`a-pill ${pillClass(so.status)}`}>{stopLabel(so.status)}</span>
+                <TrackingTimeline order={so} status={normalizeStopStatus(so.status)} destination={so.shipping_address} />
+              </div>
+              <div className="a-grid2">
+                <div className="a-card">
+                  <h3>Items</h3>
+                  {so.items?.map((item, idx) => (
+                    <div key={idx} className="a-row">
+                      <div><div className="a-strong">{item.title || "Product Item"}</div><div className="a-mut" style={{ fontSize: 12 }}>Qty {item.qty || item.quantity || 1} × ₹{item.price || 0}</div></div>
+                      <b>₹{(Number(item.price || 0) * Number(item.qty || item.quantity || 1)).toLocaleString()}</b>
                     </div>
                   ))}
+                  {(() => { const total = Number(so.total_amount || 0); const subtotal = Math.round((total / 1.18) * 100) / 100; const gst = Math.round((total - subtotal) * 100) / 100; return (
+                    <div style={{ marginTop: 12 }}>
+                      <div className="a-sum"><span>Subtotal</span><span>₹{subtotal.toLocaleString("en-IN")}</span></div>
+                      <div className="a-sum"><span>GST (18%)</span><span>₹{gst.toLocaleString("en-IN")}</span></div>
+                      <div className="a-sum t"><span>Total amount</span><span style={{ color: "var(--blue)" }}>₹{total.toLocaleString("en-IN")}</span></div>
+                    </div>); })()}
                 </div>
-              )}
-            </div>
+                <div className="a-card">
+                  <h3>Customer & shipping</h3>
+                  <div className="a-strong">{so.user_name}</div>
+                  <div className="a-mut" style={{ marginBottom: 14 }}>{so.user_email}</div>
+                  <Field label="Shipping address"><div style={{ marginBottom: 14 }}>{so.shipping_address}</div></Field>
+                  <Field label="Tracking number">
+                    <input className="a-in" type="text" defaultValue={so.tracking_number || ""} placeholder="Add tracking number" onBlur={(e) => handleOrderTrackingChange(so.order_id, e.target.value)} />
+                  </Field>
+                </div>
+              </div>
+            </>
           )}
 
-          {/* ================= ORDER DETAILS ================= */}
-          {activeTab === "orders" && selectedOrderDetails && (
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "10px" }}>
-                <button onClick={() => setSelectedOrderDetails(null)} style={{ background: "transparent", border: "none", color: "#2563eb", fontWeight: "bold", fontSize: "14px", cursor: "pointer", padding: 0 }}>&larr; Back to orders</button>
-                <button onClick={() => window.print()} style={{ background: "#ffffff", border: "1px solid #cbd5e1", color: "#1e293b", padding: "8px 16px", borderRadius: "6px", fontWeight: "600", fontSize: "13px", cursor: "pointer" }}>🖨️ Print Invoice</button>
+          {/* ===== ORDERS LIST ===== */}
+          {activeTab === "orders" && !so && (
+            <>
+              <div className="a-bar">
+                <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search by order ID, name or email" />
+                <button className="a-btn o lg" onClick={() => setShowAddOrderModal(true)}><Plus size={16} /> Add order</button>
               </div>
-              <div style={{ background: "#ffffff", borderRadius: "10px", border: "1px solid #e2e8f0", padding: "25px", marginBottom: "20px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                  <div>
-                    <h2 style={{ fontSize: isMobile ? "18px" : "22px", fontWeight: "bold", color: "#0f172a", margin: "0 0 5px 0" }}>Order {String(selectedOrderDetails.order_id).startsWith("JCS-") ? selectedOrderDetails.order_id : `JCS-${selectedOrderDetails.order_id}`}</h2>
-                    <div style={{ fontSize: "13px", color: "#64748b", marginBottom: "12px" }}>Placed on {new Date(selectedOrderDetails.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}</div>
-                    <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                      <span style={{ ...getStatusBadgeStyle(selectedOrderDetails.status), padding: "3px 10px", borderRadius: "4px", fontSize: "11px", fontWeight: "bold" }}>{String(selectedOrderDetails.status || "SHIPPED").toUpperCase()}</span>
-                      <span style={{ fontSize: "13px", color: "#475569" }}>via {selectedOrderDetails.payment_method}</span>
+              {loading ? <Empty>Loading orders…</Empty> : filteredOrders.length === 0 ? <Empty>No orders found.</Empty> : filteredOrders.map((o) => {
+                const st = normalizeStopStatus(o.status);
+                const pct = st === "CANCELLED" ? 0 : (stopsDone(st) / TRACKING_STOPS.length) * 100;
+                return (
+                  <div key={o.order_id} className="a-order">
+                    <div className="a-oh">
+                      <div>Order placed<b>{fmtDate(o.created_at)}</b></div>
+                      <div>Total<b>₹{Number(o.total_amount || 0).toLocaleString("en-IN")}</b></div>
+                      <div className="a-hide-m">Payment<b>{o.payment_method}</b></div>
+                      <div style={{ textAlign: "right" }}>Order # <b style={{ color: "var(--blue)" }}>{jcsId(o.order_id)}</b></div>
                     </div>
+                    <div className="a-ob">
+                      <div>
+                        <span className={`a-pill ${pillClass(st)}`}>{stopLabel(o.status)}</span>
+                        <div style={{ marginTop: 8 }}>Customer: <b>{o.user_name}</b> <span className="a-mut">({o.user_email})</span></div>
+                      </div>
+                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                        <select className="a-sel" value={st} onChange={(e) => handleOrderStatusChange(o.order_id, e.target.value)} aria-label="Update order status">
+                          {ORDER_STOPS.map((s) => <option key={s.status} value={s.status}>{s.label}</option>)}
+                          <option value="CANCELLED">Cancelled</option>
+                        </select>
+                        <button className="a-btn p" onClick={() => setSelectedOrderDetails(o)}>View details</button>
+                      </div>
+                    </div>
+                    <div className="a-prog"><div style={{ width: `${pct}%` }} /></div>
                   </div>
-                </div>
-                <TrackingTimeline order={selectedOrderDetails} status={normalizeStopStatus(selectedOrderDetails.status)} destination={selectedOrderDetails.shipping_address} />
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "2fr 1fr", gap: "20px" }}>
-                <div style={{ background: "#ffffff", borderRadius: "10px", border: "1px solid #e2e8f0", padding: "20px" }}>
-                  <div style={{ fontSize: "15px", fontWeight: "bold", color: "#0f172a", marginBottom: "15px" }}>Items</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                    {selectedOrderDetails.items?.map((item, idx) => (
-                      <div key={idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #f1f5f9", paddingBottom: "12px" }}>
-                        <div><div style={{ fontSize: "14px", fontWeight: "600", color: "#1e293b" }}>{item.title || "Product Item"}</div><div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>Qty: {item.qty || item.quantity || 1} × ₹{item.price || 0}</div></div>
-                        <div style={{ fontSize: "14px", fontWeight: "bold", color: "#0f172a" }}>₹{(Number(item.price || 0) * Number(item.qty || item.quantity || 1)).toLocaleString()}</div>
-                      </div>
-                    ))}
-                  </div>
-                  {(() => { const total = Number(selectedOrderDetails.total_amount || 0); const subtotal = Math.round((total / 1.18) * 100) / 100; const gst = Math.round((total - subtotal) * 100) / 100; return (
-                      <div style={{ marginTop: "15px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#64748b" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between" }}><span>Subtotal:</span><span>₹{subtotal.toLocaleString("en-IN")}</span></div>
-                        <div style={{ display: "flex", justifyContent: "space-between" }}><span>GST (18%):</span><span>₹{gst.toLocaleString("en-IN")}</span></div>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "10px", paddingTop: "12px", borderTop: "1px solid #e2e8f0" }}><span style={{ fontSize: "15px", fontWeight: "bold", color: "#0f172a" }}>Total Amount:</span><span style={{ fontSize: "18px", fontWeight: "bold", color: "#2563eb" }}>₹{total.toLocaleString("en-IN")}</span></div>
-                      </div>
-                  ); })()}
-                </div>
-                <div style={{ background: "#ffffff", borderRadius: "10px", border: "1px solid #e2e8f0", padding: "20px" }}>
-                  <div style={{ fontSize: "15px", fontWeight: "bold", color: "#0f172a", marginBottom: "15px" }}>Customer & Shipping</div>
-                  <div style={{ fontSize: "14px", fontWeight: "600", color: "#1e293b", marginBottom: "4px" }}>{selectedOrderDetails.user_name}</div>
-                  <div style={{ fontSize: "13px", color: "#64748b", marginBottom: "15px", display: "flex", alignItems: "center", gap: "6px" }}><span>✉️</span> {selectedOrderDetails.user_email}</div>
-                  <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "12px", marginBottom: "15px" }}><div style={{ fontSize: "12px", fontWeight: "bold", color: "#475569", marginBottom: "4px" }}>Shipping Address:</div><div style={{ fontSize: "13px", color: "#334155" }}>{selectedOrderDetails.shipping_address}</div></div>
-                  <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "12px" }}><div style={{ fontSize: "12px", fontWeight: "bold", color: "#475569", marginBottom: "4px" }}>Tracking Number:</div><input type="text" defaultValue={selectedOrderDetails.tracking_number || ""} placeholder="Add tracking number..." onBlur={(e) => handleOrderTrackingChange(selectedOrderDetails.order_id, e.target.value)} style={{ padding: "6px 10px", borderRadius: "4px", border: "1px solid #cbd5e1", width: "100%", fontSize: "13px", boxSizing: "border-box" }} /></div>
-                </div>
-              </div>
-            </div>
+                );
+              })}
+            </>
           )}
-
-          {/* ORDERS TAB LIST */}
-          {activeTab === "orders" && !selectedOrderDetails && (
-            <div>
-              <div style={{ marginBottom: "20px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
-                <input type="text" placeholder="Search orders..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", maxWidth: "350px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px" }} />
-                <button onClick={() => setShowAddOrderModal(true)} style={{ background: "#2563eb", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "8px", fontWeight: "600", cursor: "pointer", fontSize: "14px" }}>+ Add Order</button>
-              </div>
-              {loading ? <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>Loading orders...</div> : filteredOrders.length === 0 ? <div style={{ background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", color: "#64748b" }}>No orders found.</div> : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  {filteredOrders.map((o) => {
-                    const badgeStyle = getStatusBadgeStyle(o.status);
-                    return (
-                      <div key={o.order_id} style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #e2e8f0", padding: "20px" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid #f1f5f9", paddingBottom: "15px", flexWrap: "wrap", gap: "10px" }}>
-                          <div>
-                            <div style={{ fontSize: "16px", fontWeight: "bold", color: "#2563eb", marginBottom: "4px" }}>Order {String(o.order_id).startsWith("JCS-") ? o.order_id : `JCS-${o.order_id}`}</div>
-                            <div style={{ fontSize: "13px", color: "#64748b", display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}><span>Customer: <strong>{o.user_name}</strong> ({o.user_email})</span></div>
-                            <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px", display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}><span>Placed on {new Date(o.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}</span><span>•</span><span style={{ background: "#eff6ff", color: "#1e40af", padding: "2px 8px", borderRadius: "4px", fontWeight: "500" }}>{o.payment_method}</span></div>
-                          </div>
-                          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "8px" }}>
-                            <span style={{ ...badgeStyle, padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "bold", textTransform: "uppercase" }}>{stopLabel(o.status)}</span>
-                            <select value={normalizeStopStatus(o.status)} onChange={(e) => handleOrderStatusChange(o.order_id, e.target.value)} style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#f8fafc", cursor: "pointer", fontWeight: "500", width: "100%" }}>
-                              {ORDER_STOPS.map((stop) => <option key={stop.status} value={stop.status}>{stop.label}</option>)}
-                              <option value="CANCELLED">Cancelled</option>
-                            </select>
-                          </div>
-                        </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "15px", flexWrap: "wrap", gap: "10px" }}>
-                          <div style={{ fontSize: "14px", fontWeight: "600", color: "#334155" }}>Total: <span style={{ color: "#2563eb", fontWeight: "bold" }}>₹{Number(o.total_amount || 0).toLocaleString()}</span></div>
-                          <button onClick={() => setSelectedOrderDetails(o)} style={{ background: "#f1f5f9", color: "#334155", border: "none", padding: "6px 14px", borderRadius: "6px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>View Details &rarr;</button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-        </div>
+        </main>
       </div>
 
-      {/* ================= PRODUCT DETAILS MODAL ================= */}
-      {selectedProductDetails && (
-        <div onClick={() => setSelectedProductDetails(null)} style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.65)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px", boxSizing: "border-box" }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: "1100px", maxHeight: "92vh", overflowY: "auto", background: "#fff", borderRadius: "12px", boxShadow: "0 25px 60px rgba(0,0,0,0.25)" }}>
-            {(() => {
-              const p = selectedProductDetails;
-              const images = getProductImages(p);
-              const highlights = Array.isArray(p.highlights) ? p.highlights : String(p.highlights || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((text) => ({ text }));
-              const storage = p.storage || p.variants?.storage || "-";
-              const colours = p.colour || p.colors || p.variants?.colors || "-";
-              
-             // 🚨 FRONTEND FALLBACK: Look up the merchant from the loaded users/merchants list
-const foundMerchant = [...users, ...merchants].find(u => 
-  String(u.id || u._id) === String(p.merchantId || p.merchant_id)
-);
+      {/* ===== PRINTABLE INVOICE (visible only when printing) ===== */}
+      {so && (() => {
+        const total = Number(so.total_amount || 0);
+        const subtotal = Math.round((total / 1.18) * 100) / 100;
+        const gst = Math.round((total - subtotal) * 100) / 100;
+        const inr = (n) => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return (
+          <div className="invoice-print">
+            <div className="inv-top">
+              <div className="inv-seller">
+                <h1 className="inv-brand">{SELLER.name}</h1>
+                {SELLER.addressLines.map((l) => <div key={l}>{l}</div>)}
+                <div>{SELLER.email} · {SELLER.phone}</div>
+                {SELLER.gstin && <div>GSTIN: {SELLER.gstin}</div>}
+              </div>
+              <div className="inv-meta">
+                <h2>TAX INVOICE</h2>
+                <div>Invoice no: <b>{jcsId(so.order_id)}</b></div>
+                <div>Date: <b>{fmtDate(so.created_at)}</b></div>
+                <div>Payment: <b>{so.payment_method}</b></div>
+                {so.tracking_number && <div>Tracking: <b>{so.tracking_number}</b></div>}
+              </div>
+            </div>
+            <div className="inv-parties">
+              <div><h4>Billed to</h4><b>{so.user_name}</b><div>{so.user_email}</div></div>
+              <div><h4>Shipping address</h4><div>{so.shipping_address}</div></div>
+            </div>
+            <table className="inv-table">
+              <thead><tr><th>#</th><th>Item</th><th className="num">Qty</th><th className="num">Price</th><th className="num">Amount</th></tr></thead>
+              <tbody>
+                {so.items?.map((item, i) => {
+                  const qty = Number(item.qty || item.quantity || 1), price = Number(item.price || 0);
+                  return <tr key={i}><td>{i + 1}</td><td>{item.title || "Product Item"}</td><td className="num">{qty}</td><td className="num">₹{inr(price)}</td><td className="num">₹{inr(price * qty)}</td></tr>;
+                })}
+              </tbody>
+            </table>
+            <div className="inv-totals">
+              <div><span>Subtotal</span><span>₹{inr(subtotal)}</span></div>
+              <div><span>GST (18%)</span><span>₹{inr(gst)}</span></div>
+              <div className="inv-grand"><span>Total</span><span>₹{inr(total)}</span></div>
+            </div>
+            <div className="inv-foot">Thank you for shopping with {SELLER.name}.<br />This is a computer-generated invoice and does not require a signature.</div>
+          </div>
+        );
+      })()}
 
-const merchantName = 
-  p.merchant?.store_name || p.merchant?.storeName || p.merchant?.name || 
-  p.merchant_name || p.merchantName || p.store_name || 
-  foundMerchant?.store_name || foundMerchant?.name || 
-  "Unknown Merchant";
-  
-const merchantEmail = 
-  p.merchant?.email || p.merchant_email || 
-  p.merchantEmail || 
-  foundMerchant?.email || "No Email";
-  
-              const details = [["ID", p.id || p._id], ["Title", p.title || p.name], ["Brand", p.brand], ["Category", p.category?.name || p.categoryName || p.categoryId], ["SKU", p.sku], ["Model", p.model], ["Price", p.price != null ? `₹${p.price}` : null], ["MRP", p.mrp != null ? `₹${p.mrp}` : null], ["Stock", p.stock], ["MOQ", p.moq], ["GST", p.gstPercent != null ? `${p.gstPercent}%` : null], ["Colour", Array.isArray(colours) ? colours.join(", ") : colours], ["Storage", Array.isArray(storage) ? storage.join(", ") : storage], ["RAM", p.ram], ["Processor", p.processor], ["Battery", p.battery], ["Network Generation", p.networkGen], ["SIM Slots", p.simSlots], ["Screen Size", p.screenSize], ["Rear Camera", p.rearCamera], ["Front Camera", p.frontCamera], ["Security Features", p.securityFeatures], ["Weight", p.weight], ["Water Resistant", p.waterResistant], ["Fast Charging", p.fastCharging], ["Warranty", p.warranty], ["Approval Status", p.approvalStatus], ["Approved By", p.approvedBy], ["Approved At", p.approvedAt], ["Rejection Reason", p.rejectionReason], ["Merchant ID", p.merchantId], ["Created By", p.createdBy], ["Created At", p.createdAt || p.created_at], ["Updated At", p.updatedAt || p.updated_at]];
-              const status = String(p.approvalStatus || "APPROVED").toUpperCase();
-              const statusStyle = status === "PENDING" ? { background: "#fef3c7", color: "#92400e" } : status === "REJECTED" ? { background: "#fee2e2", color: "#991b1b" } : { background: "#dcfce7", color: "#166534" };
-
-              return (
-                <div>
-                  <div style={{ position: "sticky", top: 0, zIndex: 2, background: "#0c2340", color: "#fff", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div><div style={{ fontSize: "20px", fontWeight: "700" }}>{p.title || p.name || "Product Details"}</div><div style={{ fontSize: "12px", color: "#cbd5e1", marginTop: "3px" }}>Merchant product review</div></div>
-                    <button type="button" onClick={() => setSelectedProductDetails(null)} style={{ background: "rgba(255,255,255,0.12)", color: "#fff", border: "none", borderRadius: "6px", padding: "8px 12px", cursor: "pointer", fontSize: "18px" }}>×</button>
-                  </div>
-
-                  <div style={{ padding: isMobile ? "16px" : "22px" }}>
-                    <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
-                      <div style={{ fontWeight: "700", color: "#0f172a", marginBottom: "10px" }}>Merchant Information</div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px", fontSize: "14px" }}>
-                        <div><b>Merchant:</b> {merchantName}</div><div><b>Email:</b> {merchantEmail}</div><div><b>Merchant ID:</b> {p.merchantId || "-"}</div><div><b>Created By:</b> {p.createdBy || "-"}</div>
-                        <div><b>Status:</b> <span style={{ ...statusStyle, padding: "4px 9px", borderRadius: "999px", fontSize: "12px", fontWeight: "700" }}>{status}</span></div>
-                      </div>
-                    </div>
-
-                    <div style={{ border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
-                      <div style={{ fontWeight: "700", color: "#0f172a", marginBottom: "12px" }}>Product Images ({images.length})</div>
-                      {images.length > 0 ? (<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: "12px" }}>{images.map((image, index) => (<div key={`${image}-${index}`} style={{ height: "170px", border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden", background: "#f8fafc" }}><img src={image} alt={`${p.title || "Product"} ${index + 1}`} style={{ width: "100%", height: "100%", objectFit: "contain" }} onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>))}</div>) : (<div style={{ padding: "30px", textAlign: "center", background: "#f8fafc", color: "#64748b", borderRadius: "8px" }}>No merchant images uploaded for this product.</div>)}
-                    </div>
-
-                    <div style={{ border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
-                      <div style={{ fontWeight: "700", color: "#0f172a", marginBottom: "12px" }}>Product Details & Specifications</div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px" }}>
-                        {details.map(([label, value]) => (<div key={label} style={{ background: "#f8fafc", borderRadius: "7px", padding: "10px 12px", border: "1px solid #f1f5f9" }}><div style={{ fontSize: "11px", color: "#64748b", marginBottom: "3px" }}>{label}</div><div style={{ fontSize: "13px", color: "#0f172a", fontWeight: "600", wordBreak: "break-word" }}>{value !== undefined && value !== null && String(value).trim() !== "" ? String(value) : "-"}</div></div>))}
-                      </div>
-                    </div>
-
-                    <div style={{ border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
-                      <div style={{ fontWeight: "700", color: "#0f172a", marginBottom: "8px" }}>Overview / Description</div>
-                      <div style={{ color: "#475569", lineHeight: 1.6, whiteSpace: "pre-wrap", fontSize: "14px" }}>{p.overview || p.description || "No overview or description provided."}</div>
-                    </div>
-
-                    <div style={{ border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
-                      <div style={{ fontWeight: "700", color: "#0f172a", marginBottom: "10px" }}>Product Highlights</div>
-                      {highlights.length > 0 ? (<ul style={{ margin: 0, paddingLeft: "20px", color: "#475569", lineHeight: 1.7 }}>{highlights.map((item, index) => (<li key={index}>{typeof item === "string" ? item : item.text || item.title || ""}</li>))}</ul>) : (<div style={{ color: "#64748b" }}>No highlights provided.</div>)}
-                    </div>
-
-                    <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }}>
-                      {status === "PENDING" && (<><button type="button" onClick={() => { setSelectedProductDetails(null); handleApproveProduct(p.id || p._id); }} style={{ background: "#16a34a", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600", flex: 1 }}>Approve Product</button><button type="button" onClick={() => { setSelectedProductDetails(null); handleRejectProduct(p.id || p._id); }} style={{ background: "#dc2626", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600", flex: 1 }}>Reject Product</button></>)}
-                      <button type="button" onClick={() => setSelectedProductDetails(null)} style={{ background: "#e2e8f0", color: "#1e293b", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600", width: isMobile ? "100%" : "auto" }}>Close</button>
-                    </div>
+      {/* ===== PRODUCT DETAILS MODAL ===== */}
+      {selectedProductDetails && (() => {
+        const p = selectedProductDetails;
+        const images = getProductImages(p);
+        const highlights = Array.isArray(p.highlights) ? p.highlights : String(p.highlights || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((text) => ({ text }));
+        const storage = p.storage || p.variants?.storage || "-";
+        const colours = p.colour || p.colors || p.variants?.colors || "-";
+        const foundMerchant = [...users, ...merchants].find((u) => String(u.id || u._id) === String(p.merchantId || p.merchant_id));
+        const merchantName = p.merchant?.store_name || p.merchant?.storeName || p.merchant?.name || p.merchant_name || p.merchantName || p.store_name || foundMerchant?.store_name || foundMerchant?.name || "Unknown Merchant";
+        const merchantEmail = p.merchant?.email || p.merchant_email || p.merchantEmail || foundMerchant?.email || "No Email";
+        const details = [["ID", p.id || p._id], ["Title", p.title || p.name], ["Brand", p.brand], ["Category", p.category?.name || p.categoryName || p.categoryId], ["SKU", p.sku], ["Model", p.model], ["Price", p.price != null ? `₹${p.price}` : null], ["MRP", p.mrp != null ? `₹${p.mrp}` : null], ["Stock", p.stock], ["MOQ", p.moq], ["GST", p.gstPercent != null ? `${p.gstPercent}%` : null], ["Colour", Array.isArray(colours) ? colours.join(", ") : colours], ["Storage", Array.isArray(storage) ? storage.join(", ") : storage], ["RAM", p.ram], ["Processor", p.processor], ["Battery", p.battery], ["Network Generation", p.networkGen], ["SIM Slots", p.simSlots], ["Screen Size", p.screenSize], ["Rear Camera", p.rearCamera], ["Front Camera", p.frontCamera], ["Security Features", p.securityFeatures], ["Weight", p.weight], ["Water Resistant", p.waterResistant], ["Fast Charging", p.fastCharging], ["Warranty", p.warranty], ["Approval Status", p.approvalStatus], ["Approved By", p.approvedBy], ["Approved At", p.approvedAt], ["Rejection Reason", p.rejectionReason], ["Merchant ID", p.merchantId], ["Created By", p.createdBy], ["Created At", p.createdAt || p.created_at], ["Updated At", p.updatedAt || p.updated_at]];
+        const status = prodStatus(p);
+        const close = () => setSelectedProductDetails(null);
+        return (
+          <div className="a-modal" onClick={close}>
+            <div className="a-mc" style={{ maxWidth: 1100 }} onClick={(e) => e.stopPropagation()}>
+              <div className="a-mh"><div><b>{p.title || p.name || "Product Details"}</b><small>Merchant product review</small></div><button type="button" onClick={close} aria-label="Close"><X size={22} /></button></div>
+              <div style={{ padding: 20 }}>
+                <div className="a-card">
+                  <h3>Merchant information</h3>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 10 }}>
+                    <div><b>Merchant:</b> {merchantName}</div><div><b>Email:</b> {merchantEmail}</div><div><b>Merchant ID:</b> {p.merchantId || "-"}</div><div><b>Created by:</b> {p.createdBy || "-"}</div>
+                    <div><b>Status:</b> <span className={`a-pill ${pillClass(status)}`}>{status}</span></div>
                   </div>
                 </div>
-              );
-            })()}
+                <div className="a-card">
+                  <h3>Product images ({images.length})</h3>
+                  {images.length > 0 ? <div className="a-imgs">{images.map((image, i) => <div key={`${image}-${i}`}><img src={image} alt={`${p.title || "Product"} ${i + 1}`} onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>)}</div> : <Empty>No merchant images uploaded for this product.</Empty>}
+                </div>
+                <div className="a-card">
+                  <h3>Product details & specifications</h3>
+                  <div className="a-spec">{details.map(([label, value]) => <div key={label}><small>{label}</small><b>{value !== undefined && value !== null && String(value).trim() !== "" ? String(value) : "-"}</b></div>)}</div>
+                </div>
+                <div className="a-card"><h3>Overview / description</h3><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, color: "#424242" }}>{p.overview || p.description || "No overview or description provided."}</div></div>
+                <div className="a-card">
+                  <h3>Product highlights</h3>
+                  {highlights.length > 0 ? <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.7 }}>{highlights.map((item, i) => <li key={i}>{typeof item === "string" ? item : item.text || item.title || ""}</li>)}</ul> : <div className="a-mut">No highlights provided.</div>}
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
+                  {status === "PENDING" && <>
+                    <button type="button" className="a-btn g lg" onClick={() => { close(); handleApproveProduct(p.id || p._id); }}>Approve product</button>
+                    <button type="button" className="a-btn dd lg" onClick={() => { close(); handleRejectProduct(p.id || p._id); }}>Reject product</button>
+                  </>}
+                  <button type="button" className="a-btn lg" onClick={close}>Close</button>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
-      {/* EDIT MODAL */}
+      {/* ===== EDIT MODAL ===== */}
       {editingItem && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
-          <div style={{ background: "#fff", padding: "32px", borderRadius: "16px", width: "100%", maxWidth: "400px" }}>
-            <h3 style={{ margin: "0 0 20px 0", fontSize: "18px", fontWeight: "bold" }}>Edit Record</h3>
-            <form onSubmit={handleSaveEdit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              {(activeTab === "users" || activeTab === "merchants" || activeTab === "delivery_partners") && (
-                <><div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Name</label><input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div><div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Email</label><input type="email" value={editForm.email} disabled style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#f1f5f9", boxSizing: "border-box" }} /></div></>
-              )}
-              {activeTab === "products" && (
-                <><div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Product Title</label><input type="text" value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div><div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Price</label><input type="number" value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div><div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Stock</label><input type="number" value={editForm.stock} onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })} style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div></>
-              )}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "10px" }}>
-                <button type="button" onClick={() => setEditingItem(null)} style={{ background: "#e2e8f0", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}>Cancel</button>
-                <button type="submit" style={{ background: "#2563eb", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}>Save Changes</button>
+        <div className="a-modal" style={{ zIndex: 1100 }}>
+          <div className="a-mc" style={{ maxWidth: 420 }}>
+            <div className="a-mh"><b>Edit record</b><button type="button" onClick={() => setEditingItem(null)} aria-label="Close"><X size={20} /></button></div>
+            <form onSubmit={handleSaveEdit} style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+              {["users", "merchants", "delivery_partners"].includes(activeTab) && <>
+                <Field label="Name"><input className="a-in" type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></Field>
+                <Field label="Email"><input className="a-in" type="email" value={editForm.email} disabled /></Field>
+              </>}
+              {activeTab === "products" && <>
+                <Field label="Product title"><input className="a-in" type="text" value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} /></Field>
+                <Field label="Price (₹)"><input className="a-in" type="number" value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} /></Field>
+                <Field label="Stock"><input className="a-in" type="number" value={editForm.stock} onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })} /></Field>
+              </>}
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                <button type="button" className="a-btn lg" onClick={() => setEditingItem(null)}>Cancel</button>
+                <button type="submit" className="a-btn p lg">Save changes</button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* ADD ORDER MODAL */}
+      {/* ===== ADD ORDER MODAL ===== */}
       {showAddOrderModal && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
-          <div style={{ background: "#fff", padding: "32px", borderRadius: "16px", width: "100%", maxWidth: "450px", maxHeight: "90vh", overflowY: "auto" }}>
-            <h3 style={{ margin: "0 0 20px 0", fontSize: "18px", fontWeight: "bold" }}>Add Manual Order</h3>
-            <form onSubmit={handleCreateOrder} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Order ID</label><input type="text" required placeholder="e.g. 1001" value={newOrderForm.order_id} onChange={(e) => setNewOrderForm({ ...newOrderForm, order_id: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div>
-              <div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Customer Name</label><input type="text" placeholder="John Doe" value={newOrderForm.user_name} onChange={(e) => setNewOrderForm({ ...newOrderForm, user_name: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div>
-              <div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Customer Email</label><input type="email" placeholder="john@example.com" value={newOrderForm.user_email} onChange={(e) => setNewOrderForm({ ...newOrderForm, user_email: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div>
-              <div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Item Title</label><input type="text" placeholder="Product name" value={newOrderForm.item_title} onChange={(e) => setNewOrderForm({ ...newOrderForm, item_title: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Total Amount (₹)</label><input type="number" required placeholder="500" value={newOrderForm.total_amount} onChange={(e) => setNewOrderForm({ ...newOrderForm, total_amount: e.target.value, item_price: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div>
-                <div><label style={{ fontSize: "12px", fontWeight: "bold", color: "#475569" }}>Quantity</label><input type="number" value={newOrderForm.qty} onChange={(e) => setNewOrderForm({ ...newOrderForm, qty: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #cbd5e1", boxSizing: "border-box" }} /></div>
+        <div className="a-modal" style={{ zIndex: 1100 }}>
+          <div className="a-mc" style={{ maxWidth: 460 }}>
+            <div className="a-mh"><b>Add manual order</b><button type="button" onClick={() => setShowAddOrderModal(false)} aria-label="Close"><X size={20} /></button></div>
+            <form onSubmit={handleCreateOrder} style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+              <Field label="Order ID"><input className="a-in" type="text" required placeholder="e.g. 1001" value={newOrderForm.order_id} onChange={(e) => setNewOrderForm({ ...newOrderForm, order_id: e.target.value })} /></Field>
+              <Field label="Customer name"><input className="a-in" type="text" placeholder="John Doe" value={newOrderForm.user_name} onChange={(e) => setNewOrderForm({ ...newOrderForm, user_name: e.target.value })} /></Field>
+              <Field label="Customer email"><input className="a-in" type="email" placeholder="john@example.com" value={newOrderForm.user_email} onChange={(e) => setNewOrderForm({ ...newOrderForm, user_email: e.target.value })} /></Field>
+              <Field label="Item title"><input className="a-in" type="text" placeholder="Product name" value={newOrderForm.item_title} onChange={(e) => setNewOrderForm({ ...newOrderForm, item_title: e.target.value })} /></Field>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <Field label="Total amount (₹)"><input className="a-in" type="number" required placeholder="500" value={newOrderForm.total_amount} onChange={(e) => setNewOrderForm({ ...newOrderForm, total_amount: e.target.value, item_price: e.target.value })} /></Field>
+                <Field label="Quantity"><input className="a-in" type="number" value={newOrderForm.qty} onChange={(e) => setNewOrderForm({ ...newOrderForm, qty: e.target.value })} /></Field>
               </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "15px" }}>
-                <button type="button" onClick={() => setShowAddOrderModal(false)} style={{ background: "#e2e8f0", border: "none", padding: "8px 14px", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}>Cancel</button>
-                <button type="submit" style={{ background: "#2563eb", color: "#fff", border: "none", padding: "8px 14px", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}>Create Order</button>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 6 }}>
+                <button type="button" className="a-btn lg" onClick={() => setShowAddOrderModal(false)}>Cancel</button>
+                <button type="submit" className="a-btn o lg">Create order</button>
               </div>
             </form>
           </div>

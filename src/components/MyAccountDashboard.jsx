@@ -1,127 +1,120 @@
 import React, { useState, useEffect } from "react";
 
+const css = `
+.acc{--blue:#2874f0;--orange:#ff9f00;--green:#388e3c;--line:#e0e0e0;--muted:#757575;
+  background:#f1f3f6;min-height:100vh;font-family:Inter,Roboto,"Segoe UI",Arial,sans-serif;color:#212121;font-size:14px}
+.acc *{box-sizing:border-box}
+.acc-top{background:#131921;border-bottom:3px solid var(--orange);color:#fff;padding:14px 24px;font-weight:600;font-size:16px}
+.acc-wrap{max-width:1000px;margin:0 auto;padding:24px 16px}
+.acc h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.acc-sub{color:var(--muted);margin:0 0 20px}
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.acc-tile{background:#fff;border:1px solid var(--line);border-radius:4px;padding:18px;display:flex;gap:14px;align-items:flex-start;
+  text-align:left;width:100%;font:inherit;color:inherit}
+button.acc-tile{cursor:pointer}
+button.acc-tile:hover{box-shadow:0 2px 10px rgba(0,0,0,.12);border-color:#c8d7f5}
+.acc-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.acc-tile h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.acc-tile p{margin:0;color:var(--muted);line-height:1.4}
+.acc-soon{display:inline-block;margin-top:8px;font-size:11px;font-weight:600;color:var(--muted);background:#f1f3f6;border-radius:10px;padding:2px 8px}
+.acc-back{background:none;border:0;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;padding:0;margin-bottom:16px}
+.acc-order{background:#fff;border:1px solid var(--line);border-radius:4px;margin-bottom:12px}
+.acc-oh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px;background:#fafafa;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
+.acc-oh b{display:block;color:#212121;font-size:14px}
+.acc-ob{padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.acc-pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;background:#e8f0fe;color:#1a56c4}
+.acc-pill.g{background:#e6f4ea;color:#1b5e20}.acc-pill.a{background:#fff4e0;color:#b26a00}.acc-pill.r{background:#fdecea;color:#a31515}
+.acc code{background:#f1f3f6;padding:2px 6px;border-radius:3px}
+.acc-empty{background:#fff;border:1px solid var(--line);border-radius:4px;padding:48px 20px;text-align:center;color:var(--muted)}
+.acc-price{font-size:18px;font-weight:600}
+`;
+
+const TILES = [
+  { key: "my-orders", title: "My Orders", text: "Your recent and past orders, all in one place", icon: "📦", bg: "#fff4e0" },
+  { title: "Selling History", text: "Track your sell requests and their status", icon: "🏷️", bg: "#e6f4ea" },
+  { title: "Order Reports", text: "Generate and export filtered order reports", icon: "📄", bg: "#e8f0fe" },
+  { title: "Account Information", text: "Check your account information", icon: "🛡️", bg: "#fdecea" },
+  { title: "KYC Documents", text: "View or update your verification documents", icon: "🪪", bg: "#f3e5f5" },
+  { title: "My Address", text: "Manage your saved delivery locations", icon: "📍", bg: "#ffe4e6" },
+];
+
+const pill = (s) => {
+  const st = String(s || "").toUpperCase();
+  if (st === "DELIVERED" || st === "COMPLETED") return "g";
+  if (st === "CANCELLED") return "r";
+  if (st === "PENDING" || st === "PROCESSING" || st === "PAID") return "a";
+  return "";
+};
+
 export default function MyAccountDashboard() {
-  const [currentView, setCurrentView] = useState("dashboard"); // "dashboard" or "my-orders"
+  const [currentView, setCurrentView] = useState("dashboard");
   const [orders, setOrders] = useState([]);
 
-  // Load orders from localStorage (synced with your Admin panel)
   useEffect(() => {
-    const savedOrders = JSON.parse(localStorage.getItem("orders") || "[]");
-    setOrders(savedOrders);
+    setOrders(JSON.parse(localStorage.getItem("orders") || "[]"));
   }, []);
 
-  // 1. RENDER: "My Orders & Tracking" View
-  if (currentView === "my-orders") {
-    return (
-      <div style={{ padding: "24px", maxWidth: "900px", margin: "0 auto", fontFamily: "sans-serif" }}>
-        <button 
-          onClick={() => setCurrentView("dashboard")} 
-          style={{ marginBottom: "20px", padding: "8px 16px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "6px", cursor: "pointer", fontWeight: "500" }}
-        >
-          &larr; Back to Dashboard
-        </button>
-
-        <h2 style={{ marginBottom: "6px", fontSize: "24px", color: "#0f172a" }}>My Orders</h2>
-        <p style={{ color: "#64748b", marginBottom: "24px" }}>Your recent and past orders, all in one place</p>
-
-        {orders.length === 0 ? (
-          <div style={{ background: "#fff", padding: "40px", textAlign: "center", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <p style={{ color: "#64748b", margin: 0 }}>You haven't placed any orders yet.</p>
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            {orders.map((order) => (
-              <div 
-                key={order.order_id || order.id} 
-                style={{ background: "#fff", padding: "20px", borderRadius: "8px", border: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}
-              >
-                <div>
-                  <h4 style={{ margin: "0 0 6px 0", fontSize: "16px", color: "#0f172a" }}>Order #{order.order_id || order.id}</h4>
-                  <p style={{ margin: "0 0 6px 0", fontSize: "14px", color: "#64748b" }}>
-                    Status: <strong style={{ color: "#2563eb" }}>{order.status || "PENDING"}</strong>
-                  </p>
-                  <p style={{ margin: 0, fontSize: "13px", color: "#475569" }}>
-                    Tracking Number: {order.tracking_number ? <code style={{ background: "#f1f5f9", padding: "2px 6px", borderRadius: "4px" }}>{order.tracking_number}</code> : <span style={{ color: "#94a3b8" }}>Not assigned yet</span>}
-                  </p>
-                </div>
-                <div style={{ textAlign: "right" }}>
-                  <span style={{ display: "inline-block", padding: "6px 12px", background: "#f8fafc", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "15px", fontWeight: "600", color: "#0f172a" }}>
-                    ${order.total_amount || order.total || "0.00"}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  // 2. RENDER: Main "My Account" Dashboard (Matches your Screenshot)
   return (
-    <div style={{ padding: "24px", maxWidth: "1000px", margin: "0 auto", fontFamily: "sans-serif" }}>
-      <h2 style={{ marginBottom: "24px", fontSize: "24px", fontWeight: "bold", color: "#0f172a" }}>My Account</h2>
-      
-      {/* Grid container */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "20px" }}>
-        
-        {/* My Orders Card (Clickable to switch view) */}
-        <div 
-          onClick={() => setCurrentView("my-orders")}
-          style={{ background: "#fff", padding: "20px", borderRadius: "8px", border: "1px solid #e2e8f0", cursor: "pointer", display: "flex", gap: "16px", alignItems: "flex-start", boxShadow: "0 1px 3px rgba(0,0,0,0.02)", transition: "all 0.2s ease" }}
-        >
-          <div style={{ background: "#fef3c7", padding: "12px", borderRadius: "8px", fontSize: "20px" }}>📦</div>
-          <div>
-            <h3 style={{ margin: "0 0 6px 0", fontSize: "16px", color: "#0f172a" }}>My Orders</h3>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "14px", lineHeight: "1.4" }}>Your recent and past orders, all in one place</p>
-          </div>
-        </div>
+    <div className="acc">
+      <style>{css}</style>
+      <div className="acc-top">My Account</div>
+      <div className="acc-wrap">
+        {currentView === "my-orders" ? (
+          <>
+            <button className="acc-back" onClick={() => setCurrentView("dashboard")}>&larr; Back to My Account</button>
+            <h1>My Orders</h1>
+            <p className="acc-sub">Your recent and past orders, all in one place</p>
 
-        {/* Selling History Card */}
-        <div style={{ background: "#fff", padding: "20px", borderRadius: "8px", border: "1px solid #e2e8f0", display: "flex", gap: "16px", alignItems: "flex-start", boxShadow: "0 1px 3px rgba(0,0,0,0.02)" }}>
-          <div style={{ background: "#fef3c7", padding: "12px", borderRadius: "8px", fontSize: "20px" }}>📦</div>
-          <div>
-            <h3 style={{ margin: "0 0 6px 0", fontSize: "16px", color: "#0f172a" }}>Selling History</h3>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "14px", lineHeight: "1.4" }}>Track your sell requests and their status</p>
-          </div>
-        </div>
-
-        {/* Order Reports Card */}
-        <div style={{ background: "#fff", padding: "20px", borderRadius: "8px", border: "1px solid #e2e8f0", display: "flex", gap: "16px", alignItems: "flex-start", boxShadow: "0 1px 3px rgba(0,0,0,0.02)" }}>
-          <div style={{ background: "#eff6ff", padding: "12px", borderRadius: "8px", fontSize: "20px" }}>📄</div>
-          <div>
-            <h3 style={{ margin: "0 0 6px 0", fontSize: "16px", color: "#0f172a" }}>Order Reports</h3>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "14px", lineHeight: "1.4" }}>Generate and export filtered order reports</p>
-          </div>
-        </div>
-
-        {/* Account Information Card */}
-        <div style={{ background: "#fff", padding: "20px", borderRadius: "8px", border: "1px solid #e2e8f0", display: "flex", gap: "16px", alignItems: "flex-start", boxShadow: "0 1px 3px rgba(0,0,0,0.02)" }}>
-          <div style={{ background: "#ffeeef", padding: "12px", borderRadius: "8px", fontSize: "20px" }}>🛡️</div>
-          <div>
-            <h3 style={{ margin: "0 0 6px 0", fontSize: "16px", color: "#0f172a" }}>Account Information</h3>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "14px", lineHeight: "1.4" }}>Check your account information</p>
-          </div>
-        </div>
-
-        {/* KYC Documents Card */}
-        <div style={{ background: "#fff", padding: "20px", borderRadius: "8px", border: "1px solid #e2e8f0", display: "flex", gap: "16px", alignItems: "flex-start", boxShadow: "0 1px 3px rgba(0,0,0,0.02)" }}>
-          <div style={{ background: "#f3e8ff", padding: "12px", borderRadius: "8px", fontSize: "20px" }}>📄</div>
-          <div>
-            <h3 style={{ margin: "0 0 6px 0", fontSize: "16px", color: "#0f172a" }}>KYC Documents</h3>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "14px", lineHeight: "1.4" }}>View or update your verification documents</p>
-          </div>
-        </div>
-
-        {/* My Address Card */}
-        <div style={{ background: "#fff", padding: "20px", borderRadius: "8px", border: "1px solid #e2e8f0", display: "flex", gap: "16px", alignItems: "flex-start", boxShadow: "0 1px 3px rgba(0,0,0,0.02)" }}>
-          <div style={{ background: "#ffe4e6", padding: "12px", borderRadius: "8px", fontSize: "20px" }}>📍</div>
-          <div>
-            <h3 style={{ margin: "0 0 6px 0", fontSize: "16px", color: "#0f172a" }}>My Address</h3>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "14px", lineHeight: "1.4" }}>Manage your saved delivery locations</p>
-          </div>
-        </div>
-
+            {orders.length === 0 ? (
+              <div className="acc-empty">You haven't placed any orders yet.</div>
+            ) : orders.map((order) => {
+              const id = order.order_id || order.id;
+              const total = Number(order.total_amount || order.total || 0);
+              return (
+                <div key={id} className="acc-order">
+                  <div className="acc-oh">
+                    <div>Order #<b>{id}</b></div>
+                    <div>Total<b>₹{total.toLocaleString("en-IN")}</b></div>
+                  </div>
+                  <div className="acc-ob">
+                    <div>
+                      <span className={`acc-pill ${pill(order.status)}`}>{order.status || "PENDING"}</span>
+                      <div style={{ marginTop: 8, color: "#757575" }}>
+                        Tracking number:{" "}
+                        {order.tracking_number ? <code>{order.tracking_number}</code> : <span>Not assigned yet</span>}
+                      </div>
+                    </div>
+                    <div className="acc-price">₹{total.toLocaleString("en-IN")}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </>
+        ) : (
+          <>
+            <h1>Your Account</h1>
+            <p className="acc-sub">Manage your orders, profile and delivery details</p>
+            <div className="acc-grid">
+              {TILES.map((t) => {
+                const body = (
+                  <>
+                    <div className="acc-ic" style={{ background: t.bg }}>{t.icon}</div>
+                    <div>
+                      <h3>{t.title}</h3>
+                      <p>{t.text}</p>
+                      {!t.key && <span className="acc-soon">Coming soon</span>}
+                    </div>
+                  </>
+                );
+                return t.key ? (
+                  <button key={t.title} className="acc-tile" onClick={() => setCurrentView(t.key)}>{body}</button>
+                ) : (
+                  <div key={t.title} className="acc-tile">{body}</div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
